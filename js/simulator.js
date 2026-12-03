@@ -538,7 +538,7 @@ function renderSimulatorView() {
                 ${lvData ? `<div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-200"><strong>目前 Lv.${curLv}：</strong>${escapeHtml(lvData.effect)}</div>` : ''}
                 ${!lvData && maxData ? `<div class="p-2 rounded-lg bg-slate-800/80 border border-[var(--border)] text-slate-300"><strong>滿級 Lv.${skill.maxLevel}：</strong>${escapeHtml(maxData.effect)}</div>` : ''}
                 ${curLv > 0 && curLv < skill.maxLevel && skill.levels && skill.levels[curLv + 1] ? `<div class="text-[11px] text-sky-300"><strong>下一級 Lv.${curLv + 1}：</strong>${escapeHtml(skill.levels[curLv + 1].effect)}</div>` : ''}
-                ${curLv === 0 && lv1Data ? `<div class="text-[11px] text-slate-400"><strong>Lv.1：</strong>${escapeHtml(lv1Data.effect)}</div>` : ''}
+                ${curLv === 0 && lv1Data && skill.maxLevel > 1 ? `<div class="text-[11px] text-slate-400"><strong>Lv.1：</strong>${escapeHtml(lv1Data.effect)}</div>` : ''}
                 ${cardPanel ? renderPanelWidget(cardPanel, `card_${state.slug}_${state.version}_${skill.id}`) : ''}
               </div>
             ` : ''}
@@ -634,7 +634,7 @@ function buildCardLevelPanel(skill) {
   quick = Array.from(new Set(quick.filter(n => n >= 1 && n <= maxLv))).sort((a, b) => a - b);
 
   return {
-    title: `各等級數值 （1~${maxLv}級）`,
+    title: maxLv === 1 ? '各等級數值（Lv.1）' : `各等級數值 （1~${maxLv}級）`,
     from: 1,
     to: maxLv,
     quick,
@@ -704,9 +704,10 @@ function renderPanelWidget(panel, panelKey) {
   panelRegistry.set(panelKey, panel);
   const from = panel.from || 1;
   const to = panel.to || 20;
+  const isSingleLevel = from >= to;
   const selectedLv = state.panelSelectedLevels[panelKey] || Math.min(to, Math.max(from, panel.to || to));
 
-  const quickButtons = (panel.quick || [from, to]).map(lv => {
+  const quickButtons = isSingleLevel ? '' : (panel.quick || [from, to]).map(lv => {
     const active = lv === selectedLv;
     return `<button type="button" data-panel-key="${escapeHtml(panelKey)}" data-panel-lv="${lv}" class="px-2 py-0.5 rounded text-[11px] font-semibold border transition ${active ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">Lv.${lv}</button>`;
   }).join('');
@@ -714,18 +715,37 @@ function renderPanelWidget(panel, panelKey) {
   const rowsHtml = renderPanelStatRowsHtml(panel, selectedLv);
 
   // Full comparison table inside collapsible details
-  const allLevelsRows = [];
-  for (let lv = from; lv <= to; lv++) {
-    const lvIdx = lv - from;
-    const cells = (panel.stats || []).map(st => {
-      const bef = st.beforeText[lvIdx] || '-';
-      const aft = st.afterText[lvIdx] || '-';
-      const cellHtml = panel.singleCol
-        ? escapeHtml(aft)
-        : (bef === aft ? escapeHtml(aft) : `<span class="text-slate-400">${escapeHtml(bef)}</span> → <span class="text-emerald-300 font-semibold">${escapeHtml(aft)}</span>`);
-      return `<td class="py-1 px-2 text-[11px] tabular-nums border-l border-[var(--border)]/40">${cellHtml}</td>`;
-    }).join('');
-    allLevelsRows.push(`<tr class="border-t border-[var(--border)]/40"><th scope="row" class="py-1 px-2 text-left text-[11px] font-semibold text-amber-300">Lv.${lv}</th>${cells}</tr>`);
+  let detailsHtml = '';
+  if (!isSingleLevel) {
+    const allLevelsRows = [];
+    for (let lv = from; lv <= to; lv++) {
+      const lvIdx = lv - from;
+      const cells = (panel.stats || []).map(st => {
+        const bef = st.beforeText[lvIdx] || '-';
+        const aft = st.afterText[lvIdx] || '-';
+        const cellHtml = panel.singleCol
+          ? escapeHtml(aft)
+          : (bef === aft ? escapeHtml(aft) : `<span class="text-slate-400">${escapeHtml(bef)}</span> → <span class="text-emerald-300 font-semibold">${escapeHtml(aft)}</span>`);
+        return `<td class="py-1 px-2 text-[11px] tabular-nums border-l border-[var(--border)]/40">${cellHtml}</td>`;
+      }).join('');
+      allLevelsRows.push(`<tr class="border-t border-[var(--border)]/40"><th scope="row" class="py-1 px-2 text-left text-[11px] font-semibold text-amber-300">Lv.${lv}</th>${cells}</tr>`);
+    }
+    detailsHtml = `
+      <details class="text-xs">
+        <summary class="cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] select-none">展開完整 Lv.${from}~${to} 逐級數值表</summary>
+        <div class="mt-2 max-h-60 overflow-auto rounded-lg border border-[var(--border)]">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-slate-900 text-[11px] text-[var(--muted-foreground)]">
+              <tr>
+                <th scope="col" class="py-1.5 px-2">等級</th>
+                ${(panel.stats || []).map(st => `<th scope="col" class="py-1.5 px-2 border-l border-[var(--border)]/40">${escapeHtml(st.label)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>${allLevelsRows.join('')}</tbody>
+          </table>
+        </div>
+      </details>
+    `;
   }
 
   const theadCols = panel.singleCol
@@ -741,7 +761,7 @@ function renderPanelWidget(panel, panelKey) {
           <span data-panel-current-lv class="px-2 py-0.5 rounded bg-slate-800 text-xs font-bold text-amber-200 border border-slate-700 tabular-nums">目前檢視：Lv.${selectedLv}</span>
         </div>
       </div>
-      <input type="range" min="${from}" max="${to}" value="${selectedLv}" data-panel-slider="${escapeHtml(panelKey)}" aria-label="${escapeHtml(panel.title || '等級')}滑桿" class="w-full cursor-pointer accent-amber-500" />
+      ${isSingleLevel ? '' : `<input type="range" min="${from}" max="${to}" value="${selectedLv}" data-panel-slider="${escapeHtml(panelKey)}" aria-label="${escapeHtml(panel.title || '等級')}滑桿" class="w-full cursor-pointer accent-amber-500" />`}
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
@@ -752,20 +772,7 @@ function renderPanelWidget(panel, panelKey) {
           <tbody data-panel-tbody>${rowsHtml}</tbody>
         </table>
       </div>
-      <details class="text-xs">
-        <summary class="cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] select-none">展開完整 Lv.${from}~${to} 逐級數值表</summary>
-        <div class="mt-2 max-h-60 overflow-auto rounded-lg border border-[var(--border)]">
-          <table class="w-full text-left border-collapse">
-            <thead class="sticky top-0 bg-slate-900 text-[11px] text-[var(--muted-foreground)]">
-              <tr>
-                <th scope="col" class="py-1.5 px-2">等級</th>
-                ${(panel.stats || []).map(st => `<th scope="col" class="py-1.5 px-2 border-l border-[var(--border)]/40">${escapeHtml(st.label)}</th>`).join('')}
-              </tr>
-            </thead>
-            <tbody>${allLevelsRows.join('')}</tbody>
-          </table>
-        </div>
-      </details>
+      ${detailsHtml}
     </div>
   `;
 }
