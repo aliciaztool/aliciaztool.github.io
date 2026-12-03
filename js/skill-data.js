@@ -270,44 +270,44 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "升級追加量: 2",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級1效果：升級追加量2。"
+              "effect": "升級時MaxMP追加量: +4",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.1: 升級時MaxMP追加量: +4"
             },
             {
-              "effect": "升級追加量: 4",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級2效果：升級追加量4。"
+              "effect": "升級時MaxMP追加量: +8",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.2: 升級時MaxMP追加量: +8"
             },
             {
-              "effect": "升級追加量: 6",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級3效果：升級追加量6。"
+              "effect": "升級時MaxMP追加量: +12",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.3: 升級時MaxMP追加量: +12"
             },
             {
-              "effect": "升級追加量: 8",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級4效果：升級追加量8。"
+              "effect": "升級時MaxMP追加量: +16",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.4: 升級時MaxMP追加量: +16"
             },
             {
-              "effect": "升級追加量: 10",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級5效果：升級追加量10。"
+              "effect": "升級時MaxMP追加量: +20",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.5: 升級時MaxMP追加量: +20"
             },
             {
-              "effect": "升級追加量: 12",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級6效果：升級追加量12。"
+              "effect": "升級時MaxMP追加量: +24",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.6: 升級時MaxMP追加量: +24"
             },
             {
-              "effect": "升級追加量: 14",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級7效果：升級追加量14。"
+              "effect": "升級時MaxMP追加量: +28",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.7: 升級時MaxMP追加量: +28"
             },
             {
-              "effect": "升級追加量: 16",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級8效果：升級追加量16。"
+              "effect": "升級時MaxMP追加量: +32",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.8: 升級時MaxMP追加量: +32"
             },
             {
-              "effect": "升級追加量: 18",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級9效果：升級追加量18。"
+              "effect": "升級時MaxMP追加量: +36",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.9: 升級時MaxMP追加量: +36"
             },
             {
-              "effect": "升級追加量: 20",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級10效果：升級追加量20。"
+              "effect": "升級時MaxMP追加量: +40",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.10: 升級時MaxMP追加量: +40"
             }
           ]
         },
@@ -3380,44 +3380,44 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "升級追加量: 2",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級1效果：升級追加量2。"
+              "effect": "升級時MaxMP追加量: +4",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.1: 升級時MaxMP追加量: +4"
             },
             {
-              "effect": "升級追加量: 4",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級2效果：升級追加量4。"
+              "effect": "升級時MaxMP追加量: +8",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.2: 升級時MaxMP追加量: +8"
             },
             {
-              "effect": "升級追加量: 6",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級3效果：升級追加量6。"
+              "effect": "升級時MaxMP追加量: +12",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.3: 升級時MaxMP追加量: +12"
             },
             {
-              "effect": "升級追加量: 8",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級4效果：升級追加量8。"
+              "effect": "升級時MaxMP追加量: +16",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.4: 升級時MaxMP追加量: +16"
             },
             {
-              "effect": "升級追加量: 10",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級5效果：升級追加量10。"
+              "effect": "升級時MaxMP追加量: +20",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.5: 升級時MaxMP追加量: +20"
             },
             {
-              "effect": "升級追加量: 12",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級6效果：升級追加量12。"
+              "effect": "升級時MaxMP追加量: +24",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.6: 升級時MaxMP追加量: +24"
             },
             {
-              "effect": "升級追加量: 14",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級7效果：升級追加量14。"
+              "effect": "升級時MaxMP追加量: +28",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.7: 升級時MaxMP追加量: +28"
             },
             {
-              "effect": "升級追加量: 16",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級8效果：升級追加量16。"
+              "effect": "升級時MaxMP追加量: +32",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.8: 升級時MaxMP追加量: +32"
             },
             {
-              "effect": "升級追加量: 18",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級9效果：升級追加量18。"
+              "effect": "升級時MaxMP追加量: +36",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.9: 升級時MaxMP追加量: +36"
             },
             {
-              "effect": "升級追加量: 20",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級10效果：升級追加量20。"
+              "effect": "升級時MaxMP追加量: +40",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.10: 升級時MaxMP追加量: +40"
             }
           ]
         },
@@ -6434,44 +6434,44 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "升級追加量: 2",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級1效果：升級追加量2。"
+              "effect": "升級時MaxMP追加量: +4",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.1: 升級時MaxMP追加量: +4"
             },
             {
-              "effect": "升級追加量: 4",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級2效果：升級追加量4。"
+              "effect": "升級時MaxMP追加量: +8",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.2: 升級時MaxMP追加量: +8"
             },
             {
-              "effect": "升級追加量: 6",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級3效果：升級追加量6。"
+              "effect": "升級時MaxMP追加量: +12",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.3: 升級時MaxMP追加量: +12"
             },
             {
-              "effect": "升級追加量: 8",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級4效果：升級追加量8。"
+              "effect": "升級時MaxMP追加量: +16",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.4: 升級時MaxMP追加量: +16"
             },
             {
-              "effect": "升級追加量: 10",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級5效果：升級追加量10。"
+              "effect": "升級時MaxMP追加量: +20",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.5: 升級時MaxMP追加量: +20"
             },
             {
-              "effect": "升級追加量: 12",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級6效果：升級追加量12。"
+              "effect": "升級時MaxMP追加量: +24",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.6: 升級時MaxMP追加量: +24"
             },
             {
-              "effect": "升級追加量: 14",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級7效果：升級追加量14。"
+              "effect": "升級時MaxMP追加量: +28",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.7: 升級時MaxMP追加量: +28"
             },
             {
-              "effect": "升級追加量: 16",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級8效果：升級追加量16。"
+              "effect": "升級時MaxMP追加量: +32",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.8: 升級時MaxMP追加量: +32"
             },
             {
-              "effect": "升級追加量: 18",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級9效果：升級追加量18。"
+              "effect": "升級時MaxMP追加量: +36",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.9: 升級時MaxMP追加量: +36"
             },
             {
-              "effect": "升級追加量: 20",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級10效果：升級追加量20。"
+              "effect": "升級時MaxMP追加量: +40",
+              "fullDescription": "當等級提升時，增加MP的最大追加量。 Lv.10: 升級時MaxMP追加量: +40"
             }
           ]
         },
@@ -12347,6 +12347,138 @@ const allProfessionsData = {
             {
               "effect": "消耗MP: 25, 範圍: 250, 成功率: 100%",
               "fullDescription": "遠距離的怪物在一定的範圍內，會受到磁鐵的吸力而吸引過來。等級30效果：消耗MP: 25, 範圍: 250, 成功率: 100%。"
+            }
+          ]
+        },
+        {
+          "id": "ultimateShield",
+          "name": "究極神盾",
+          "maxLevel": 30,
+          "requiredLevel": 120,
+          "preRequisite": {},
+          "description": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。",
+          "imageUrl": "assets/skills/jamox/ultimateShield.png?v=8e5d9e35",
+          "levels": [
+            null,
+            {
+              "effect": "擊退機率: 0.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級1效果：擊退機率0.50%。"
+            },
+            {
+              "effect": "擊退機率: 1.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級2效果：擊退機率1.00%。"
+            },
+            {
+              "effect": "擊退機率: 1.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級3效果：擊退機率1.50%。"
+            },
+            {
+              "effect": "擊退機率: 2.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級4效果：擊退機率2.00%。"
+            },
+            {
+              "effect": "擊退機率: 2.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級5效果：擊退機率2.50%。"
+            },
+            {
+              "effect": "擊退機率: 3.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級6效果：擊退機率3.00%。"
+            },
+            {
+              "effect": "擊退機率: 3.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級7效果：擊退機率3.50%。"
+            },
+            {
+              "effect": "擊退機率: 4.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級8效果：擊退機率4.00%。"
+            },
+            {
+              "effect": "擊退機率: 4.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級9效果：擊退機率4.50%。"
+            },
+            {
+              "effect": "擊退機率: 5.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級10效果：擊退機率5.00%。"
+            },
+            {
+              "effect": "擊退機率: 5.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級11效果：擊退機率5.50%。"
+            },
+            {
+              "effect": "擊退機率: 6.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級12效果：擊退機率6.00%。"
+            },
+            {
+              "effect": "擊退機率: 6.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級13效果：擊退機率6.50%。"
+            },
+            {
+              "effect": "擊退機率: 7.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級14效果：擊退機率7.00%。"
+            },
+            {
+              "effect": "擊退機率: 7.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級15效果：擊退機率7.50%。"
+            },
+            {
+              "effect": "擊退機率: 8.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級16效果：擊退機率8.00%。"
+            },
+            {
+              "effect": "擊退機率: 8.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級17效果：擊退機率8.50%。"
+            },
+            {
+              "effect": "擊退機率: 9.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級18效果：擊退機率9.00%。"
+            },
+            {
+              "effect": "擊退機率: 9.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級19效果：擊退機率9.50%。"
+            },
+            {
+              "effect": "擊退機率: 10.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級20效果：擊退機率10.00%。"
+            },
+            {
+              "effect": "擊退機率: 10.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級21效果：擊退機率10.50%。"
+            },
+            {
+              "effect": "擊退機率: 11.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級22效果：擊退機率11.00%。"
+            },
+            {
+              "effect": "擊退機率: 11.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級23效果：擊退機率11.50%。"
+            },
+            {
+              "effect": "擊退機率: 12.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級24效果：擊退機率12.00%。"
+            },
+            {
+              "effect": "擊退機率: 12.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級25效果：擊退機率12.50%。"
+            },
+            {
+              "effect": "擊退機率: 13.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級26效果：擊退機率13.00%。"
+            },
+            {
+              "effect": "擊退機率: 13.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級27效果：擊退機率13.50%。"
+            },
+            {
+              "effect": "擊退機率: 14.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級28效果：擊退機率14.00%。"
+            },
+            {
+              "effect": "擊退機率: 14.50%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級29效果：擊退機率14.50%。"
+            },
+            {
+              "effect": "擊退機率: 15.00%",
+              "fullDescription": "在裝備盾牌的情況下，有一定的機率在敵人近距離的物理攻擊(接觸)時，把敵人擊退，擊退後會有2秒的無敵時間。等級30效果：擊退機率15.00%。"
             }
           ]
         },
@@ -41281,44 +41413,44 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "升級追加量: 2",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級1效果：升級追加量2。"
+              "effect": "升級時MaxMP追加量: +4",
+              "fullDescription": "提升升級時的Max MP增加量。 Lv.1: 升級時MaxMP追加量: +4"
             },
             {
-              "effect": "升級追加量: 4",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級2效果：升級追加量4。"
+              "effect": "升級時MaxMP追加量: +8",
+              "fullDescription": "提升升級時的Max MP增加量。 Lv.2: 升級時MaxMP追加量: +8"
             },
             {
-              "effect": "升級追加量: 6",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級3效果：升級追加量6。"
+              "effect": "升級時MaxMP追加量: +12",
+              "fullDescription": "提升升級時的Max MP增加量。 Lv.3: 升級時MaxMP追加量: +12"
             },
             {
-              "effect": "升級追加量: 8",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級4效果：升級追加量8。"
+              "effect": "升級時MaxMP追加量: +16",
+              "fullDescription": "提升升級時的Max MP增加量。 Lv.4: 升級時MaxMP追加量: +16"
             },
             {
-              "effect": "升級追加量: 10",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級5效果：升級追加量10。"
+              "effect": "升級時MaxMP追加量: +20",
+              "fullDescription": "提升升級時的Max MP增加量。 Lv.5: 升級時MaxMP追加量: +20"
             },
             {
-              "effect": "升級追加量: 12",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級6效果：升級追加量12。"
+              "effect": "升級時MaxMP追加量: +24",
+              "fullDescription": "提升升級時的Max MP增加量。 Lv.6: 升級時MaxMP追加量: +24"
             },
             {
-              "effect": "升級追加量: 14",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級7效果：升級追加量14。"
+              "effect": "升級時MaxMP追加量: +28",
+              "fullDescription": "提升升級時的Max MP增加量。 Lv.7: 升級時MaxMP追加量: +28"
             },
             {
-              "effect": "升級追加量: 16",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級8效果：升級追加量16。"
+              "effect": "升級時MaxMP追加量: +32",
+              "fullDescription": "提升升級時的Max MP增加量。 Lv.8: 升級時MaxMP追加量: +32"
             },
             {
-              "effect": "升級追加量: 18",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級9效果：升級追加量18。"
+              "effect": "升級時MaxMP追加量: +36",
+              "fullDescription": "提升升級時的Max MP增加量。 Lv.9: 升級時MaxMP追加量: +36"
             },
             {
-              "effect": "升級追加量: 20",
-              "fullDescription": "當等級提升時，增加MP的最大追加量。等級10效果：升級追加量20。"
+              "effect": "升級時MaxMP追加量: +40",
+              "fullDescription": "提升升級時的Max MP增加量。 Lv.10: 升級時MaxMP追加量: +40"
             }
           ]
         },
@@ -41891,84 +42023,84 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.1: 持續時間: 110~300秒"
+              "effect": "持續時間: 110秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.1: 持續時間: 110秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.2: 持續時間: 110~300秒"
+              "effect": "持續時間: 120秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.2: 持續時間: 120秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.3: 持續時間: 110~300秒"
+              "effect": "持續時間: 130秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.3: 持續時間: 130秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.4: 持續時間: 110~300秒"
+              "effect": "持續時間: 140秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.4: 持續時間: 140秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.5: 持續時間: 110~300秒"
+              "effect": "持續時間: 150秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.5: 持續時間: 150秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.6: 持續時間: 110~300秒"
+              "effect": "持續時間: 160秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.6: 持續時間: 160秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.7: 持續時間: 110~300秒"
+              "effect": "持續時間: 170秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.7: 持續時間: 170秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.8: 持續時間: 110~300秒"
+              "effect": "持續時間: 180秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.8: 持續時間: 180秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.9: 持續時間: 110~300秒"
+              "effect": "持續時間: 190秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.9: 持續時間: 190秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.10: 持續時間: 110~300秒"
+              "effect": "持續時間: 200秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.10: 持續時間: 200秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.11: 持續時間: 110~300秒"
+              "effect": "持續時間: 210秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.11: 持續時間: 210秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.12: 持續時間: 110~300秒"
+              "effect": "持續時間: 220秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.12: 持續時間: 220秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.13: 持續時間: 110~300秒"
+              "effect": "持續時間: 230秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.13: 持續時間: 230秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.14: 持續時間: 110~300秒"
+              "effect": "持續時間: 240秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.14: 持續時間: 240秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.15: 持續時間: 110~300秒"
+              "effect": "持續時間: 250秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.15: 持續時間: 250秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.16: 持續時間: 110~300秒"
+              "effect": "持續時間: 260秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.16: 持續時間: 260秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.17: 持續時間: 110~300秒"
+              "effect": "持續時間: 270秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.17: 持續時間: 270秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.18: 持續時間: 110~300秒"
+              "effect": "持續時間: 280秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.18: 持續時間: 280秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.19: 持續時間: 110~300秒"
+              "effect": "持續時間: 290秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.19: 持續時間: 290秒"
             },
             {
-              "effect": "持續時間: 110~300秒",
-              "fullDescription": "Lv.20: 持續時間: 110~300秒"
+              "effect": "持續時間: 300秒",
+              "fullDescription": "在一定時間內，使周圍全體隊員的所有屬性魔法攻擊變為無屬性魔法攻擊。僅適用於魔法攻擊，物理攻擊的屬性不會改變。 Lv.20: 持續時間: 300秒"
             }
           ]
         },
@@ -42447,84 +42579,84 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.1: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 23%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.1: 火屬性抗性: 23%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.2: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 26%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.2: 火屬性抗性: 26%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.3: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 28%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.3: 火屬性抗性: 28%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.4: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 31%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.4: 火屬性抗性: 31%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.5: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 34%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.5: 火屬性抗性: 34%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.6: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 37%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.6: 火屬性抗性: 37%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.7: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 39%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.7: 火屬性抗性: 39%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.8: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 42%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.8: 火屬性抗性: 42%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.9: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 45%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.9: 火屬性抗性: 45%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.10: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 48%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.10: 火屬性抗性: 48%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.11: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 50%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.11: 火屬性抗性: 50%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.12: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 53%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.12: 火屬性抗性: 53%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.13: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 56%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.13: 火屬性抗性: 56%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.14: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 59%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.14: 火屬性抗性: 59%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.15: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 61%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.15: 火屬性抗性: 61%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.16: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 64%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.16: 火屬性抗性: 64%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.17: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 67%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.17: 火屬性抗性: 67%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.18: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 70%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.18: 火屬性抗性: 70%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.19: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 72%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.19: 火屬性抗性: 72%"
             },
             {
-              "effect": "火屬性抗性: 23~75%",
-              "fullDescription": "Lv.20: 火屬性抗性: 23~75%"
+              "effect": "火屬性抗性: 75%",
+              "fullDescription": "對於敵人的火屬性魔法攻擊具備耐性。 Lv.20: 火屬性抗性: 75%"
             }
           ]
         },
@@ -42671,84 +42803,84 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.1: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 1%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.1: HP恢復: 燃燒傷害的 1%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.2: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 1%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.2: HP恢復: 燃燒傷害的 1%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.3: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 1%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.3: HP恢復: 燃燒傷害的 1%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.4: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 1%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.4: HP恢復: 燃燒傷害的 1%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.5: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 1%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.5: HP恢復: 燃燒傷害的 1%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.6: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 2%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.6: HP恢復: 燃燒傷害的 2%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.7: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 2%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.7: HP恢復: 燃燒傷害的 2%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.8: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 2%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.8: HP恢復: 燃燒傷害的 2%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.9: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 2%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.9: HP恢復: 燃燒傷害的 2%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.10: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 2%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.10: HP恢復: 燃燒傷害的 2%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.11: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 3%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.11: HP恢復: 燃燒傷害的 3%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.12: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 3%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.12: HP恢復: 燃燒傷害的 3%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.13: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 3%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.13: HP恢復: 燃燒傷害的 3%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.14: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 3%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.14: HP恢復: 燃燒傷害的 3%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.15: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 3%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.15: HP恢復: 燃燒傷害的 3%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.16: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 4%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.16: HP恢復: 燃燒傷害的 4%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.17: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 4%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.17: HP恢復: 燃燒傷害的 4%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.18: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 4%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.18: HP恢復: 燃燒傷害的 4%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.19: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 4%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.19: HP恢復: 燃燒傷害的 4%"
             },
             {
-              "effect": "HP恢復: 燃燒傷害的1~4%",
-              "fullDescription": "Lv.20: HP恢復: 燃燒傷害的1~4%"
+              "effect": "HP恢復: 燃燒傷害的 4%",
+              "fullDescription": "從燃燒的火焰中汲取生命力。自己施加的燃燒每次對敵人造成傷害時，按該傷害的一定比例恢復HP。 Lv.20: HP恢復: 燃燒傷害的 4%"
             }
           ]
         },
@@ -44871,44 +45003,44 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "移動速度增加: 1~10",
-              "fullDescription": "Lv.1: 移動速度增加: 1~10"
+              "effect": "移動速度增加: +1、可於空中施放攻擊技能",
+              "fullDescription": "增加移動速度。在空中也可以發射箭矢。 Lv.1: 移動速度增加: +1、可於空中施放攻擊技能"
             },
             {
-              "effect": "移動速度增加: 1~10",
-              "fullDescription": "Lv.2: 移動速度增加: 1~10"
+              "effect": "移動速度增加: +2、可於空中施放攻擊技能",
+              "fullDescription": "增加移動速度。在空中也可以發射箭矢。 Lv.2: 移動速度增加: +2、可於空中施放攻擊技能"
             },
             {
-              "effect": "移動速度增加: 1~10",
-              "fullDescription": "Lv.3: 移動速度增加: 1~10"
+              "effect": "移動速度增加: +3、可於空中施放攻擊技能",
+              "fullDescription": "增加移動速度。在空中也可以發射箭矢。 Lv.3: 移動速度增加: +3、可於空中施放攻擊技能"
             },
             {
-              "effect": "移動速度增加: 1~10",
-              "fullDescription": "Lv.4: 移動速度增加: 1~10"
+              "effect": "移動速度增加: +4、可於空中施放攻擊技能",
+              "fullDescription": "增加移動速度。在空中也可以發射箭矢。 Lv.4: 移動速度增加: +4、可於空中施放攻擊技能"
             },
             {
-              "effect": "移動速度增加: 1~10",
-              "fullDescription": "Lv.5: 移動速度增加: 1~10"
+              "effect": "移動速度增加: +5、可於空中施放攻擊技能",
+              "fullDescription": "增加移動速度。在空中也可以發射箭矢。 Lv.5: 移動速度增加: +5、可於空中施放攻擊技能"
             },
             {
-              "effect": "移動速度增加: 1~10",
-              "fullDescription": "Lv.6: 移動速度增加: 1~10"
+              "effect": "移動速度增加: +6、可於空中施放攻擊技能",
+              "fullDescription": "增加移動速度。在空中也可以發射箭矢。 Lv.6: 移動速度增加: +6、可於空中施放攻擊技能"
             },
             {
-              "effect": "移動速度增加: 1~10",
-              "fullDescription": "Lv.7: 移動速度增加: 1~10"
+              "effect": "移動速度增加: +7、可於空中施放攻擊技能",
+              "fullDescription": "增加移動速度。在空中也可以發射箭矢。 Lv.7: 移動速度增加: +7、可於空中施放攻擊技能"
             },
             {
-              "effect": "移動速度增加: 1~10",
-              "fullDescription": "Lv.8: 移動速度增加: 1~10"
+              "effect": "移動速度增加: +8、可於空中施放攻擊技能",
+              "fullDescription": "增加移動速度。在空中也可以發射箭矢。 Lv.8: 移動速度增加: +8、可於空中施放攻擊技能"
             },
             {
-              "effect": "移動速度增加: 1~10",
-              "fullDescription": "Lv.9: 移動速度增加: 1~10"
+              "effect": "移動速度增加: +9、可於空中施放攻擊技能",
+              "fullDescription": "增加移動速度。在空中也可以發射箭矢。 Lv.9: 移動速度增加: +9、可於空中施放攻擊技能"
             },
             {
-              "effect": "移動速度增加: 1~10",
-              "fullDescription": "Lv.10: 移動速度增加: 1~10"
+              "effect": "移動速度增加: +10、可於空中施放攻擊技能",
+              "fullDescription": "增加移動速度。在空中也可以發射箭矢。 Lv.10: 移動速度增加: +10、可於空中施放攻擊技能"
             }
           ]
         },
@@ -46195,84 +46327,84 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.1: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +1",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.1: 移動速度上限增加: +1"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.2: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +2",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.2: 移動速度上限增加: +2"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.3: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +3",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.3: 移動速度上限增加: +3"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.4: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +4",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.4: 移動速度上限增加: +4"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.5: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +5",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.5: 移動速度上限增加: +5"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.6: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +6",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.6: 移動速度上限增加: +6"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.7: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +7",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.7: 移動速度上限增加: +7"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.8: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +8",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.8: 移動速度上限增加: +8"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.9: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +9",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.9: 移動速度上限增加: +9"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.10: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +10",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.10: 移動速度上限增加: +10"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.11: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +11",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.11: 移動速度上限增加: +11"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.12: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +12",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.12: 移動速度上限增加: +12"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.13: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +13",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.13: 移動速度上限增加: +13"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.14: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +14",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.14: 移動速度上限增加: +14"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.15: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +15",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.15: 移動速度上限增加: +15"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.16: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +16",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.16: 移動速度上限增加: +16"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.17: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +17",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.17: 移動速度上限增加: +17"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.18: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +18",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.18: 移動速度上限增加: +18"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.19: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +19",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.19: 移動速度上限增加: +19"
             },
             {
-              "effect": "移動速度上限增加: 1~20",
-              "fullDescription": "Lv.20: 移動速度上限增加: 1~20"
+              "effect": "移動速度上限增加: +20",
+              "fullDescription": "藉由風的祝福，讓身體變得像羽毛一樣輕，最大移動速度增加。 Lv.20: 移動速度上限增加: +20"
             }
           ]
         },
@@ -46289,84 +46421,84 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.1: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.1: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.2: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 120秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.2: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 120秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.3: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 130秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.3: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 130秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.4: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 140秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.4: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 140秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.5: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 150秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.5: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 150秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.6: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 160秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.6: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 160秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.7: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 170秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.7: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 170秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.8: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 180秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.8: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 180秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.9: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 190秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.9: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 190秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.10: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 200秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.10: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 200秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.11: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 210秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.11: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 210秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.12: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 220秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.12: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 220秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.13: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 230秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.13: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 230秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.14: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 240秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.14: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 240秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.15: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 250秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.15: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 250秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.16: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 260秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.16: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 260秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.17: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 270秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.17: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 270秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.18: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 280秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.18: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 280秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.19: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 290秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.19: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 290秒"
             },
             {
-              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒",
-              "fullDescription": "Lv.20: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 110~300秒"
+              "effect": "攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 300秒",
+              "fullDescription": "在一定時間內使自己武器的攻擊速度提升。可與原本的加速技能疊加，但對隊員無效。 Lv.20: 攻擊速度: 提升2階段、適用對象: 僅限自身、持續時間: 300秒"
             }
           ]
         },
@@ -48931,124 +49063,124 @@ const allProfessionsData = {
           "levels": [
             null,
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.1: 迴避機率: 1~30%"
+              "effect": "迴避機率: 1%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.1: 迴避機率: 1%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.2: 迴避機率: 1~30%"
+              "effect": "迴避機率: 2%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.2: 迴避機率: 2%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.3: 迴避機率: 1~30%"
+              "effect": "迴避機率: 3%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.3: 迴避機率: 3%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.4: 迴避機率: 1~30%"
+              "effect": "迴避機率: 4%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.4: 迴避機率: 4%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.5: 迴避機率: 1~30%"
+              "effect": "迴避機率: 5%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.5: 迴避機率: 5%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.6: 迴避機率: 1~30%"
+              "effect": "迴避機率: 6%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.6: 迴避機率: 6%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.7: 迴避機率: 1~30%"
+              "effect": "迴避機率: 7%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.7: 迴避機率: 7%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.8: 迴避機率: 1~30%"
+              "effect": "迴避機率: 8%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.8: 迴避機率: 8%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.9: 迴避機率: 1~30%"
+              "effect": "迴避機率: 9%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.9: 迴避機率: 9%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.10: 迴避機率: 1~30%"
+              "effect": "迴避機率: 10%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.10: 迴避機率: 10%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.11: 迴避機率: 1~30%"
+              "effect": "迴避機率: 11%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.11: 迴避機率: 11%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.12: 迴避機率: 1~30%"
+              "effect": "迴避機率: 12%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.12: 迴避機率: 12%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.13: 迴避機率: 1~30%"
+              "effect": "迴避機率: 13%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.13: 迴避機率: 13%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.14: 迴避機率: 1~30%"
+              "effect": "迴避機率: 14%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.14: 迴避機率: 14%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.15: 迴避機率: 1~30%"
+              "effect": "迴避機率: 15%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.15: 迴避機率: 15%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.16: 迴避機率: 1~30%"
+              "effect": "迴避機率: 16%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.16: 迴避機率: 16%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.17: 迴避機率: 1~30%"
+              "effect": "迴避機率: 17%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.17: 迴避機率: 17%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.18: 迴避機率: 1~30%"
+              "effect": "迴避機率: 18%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.18: 迴避機率: 18%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.19: 迴避機率: 1~30%"
+              "effect": "迴避機率: 19%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.19: 迴避機率: 19%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.20: 迴避機率: 1~30%"
+              "effect": "迴避機率: 20%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.20: 迴避機率: 20%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.21: 迴避機率: 1~30%"
+              "effect": "迴避機率: 21%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.21: 迴避機率: 21%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.22: 迴避機率: 1~30%"
+              "effect": "迴避機率: 22%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.22: 迴避機率: 22%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.23: 迴避機率: 1~30%"
+              "effect": "迴避機率: 23%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.23: 迴避機率: 23%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.24: 迴避機率: 1~30%"
+              "effect": "迴避機率: 24%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.24: 迴避機率: 24%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.25: 迴避機率: 1~30%"
+              "effect": "迴避機率: 25%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.25: 迴避機率: 25%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.26: 迴避機率: 1~30%"
+              "effect": "迴避機率: 26%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.26: 迴避機率: 26%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.27: 迴避機率: 1~30%"
+              "effect": "迴避機率: 27%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.27: 迴避機率: 27%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.28: 迴避機率: 1~30%"
+              "effect": "迴避機率: 28%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.28: 迴避機率: 28%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.29: 迴避機率: 1~30%"
+              "effect": "迴避機率: 29%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.29: 迴避機率: 29%、迴避後下次攻擊必定暴擊"
             },
             {
-              "effect": "迴避機率: 1~30%",
-              "fullDescription": "Lv.30: 迴避機率: 1~30%"
+              "effect": "迴避機率: 30%、迴避後下次攻擊必定暴擊",
+              "fullDescription": "以一定機率迴避敵人的攻擊，成功迴避後發動的下一次攻擊必形成會心一擊命中敵人。 Lv.30: 迴避機率: 30%、迴避後下次攻擊必定暴擊"
             }
           ]
         },
@@ -50676,7 +50808,7 @@ const allProfessionsData = {
           "maxLevel": 20,
           "requiredLevel": 70,
           "preRequisite": {
-            "cygnus_15101003": 20
+            "cygnus_15101003": 30
           },
           "description": "以閃電精靈之力進行追加攻擊。受到攻擊目標周圍的敵人也同時受到傷害。<br>必要技能 ： 雷鳴 20級以上",
           "imageUrl": "assets/skills/bpv2/ruid/6f64cebecd3b4be89a7d777db916277b.png?v=e9c0a5ac",

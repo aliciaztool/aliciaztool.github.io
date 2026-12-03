@@ -38651,9 +38651,30 @@ function getMergedProfessionsData(versionMode) {
           if (meta.slug === 'archmage-fp' && s.id === 'deadlyPoison') {
             s.preRequisite = { poisonMastery2: 1 };
           }
-          // 依據 V2 各等級數值更新 levels 描述（僅取主表 panels[0]，避免多附表混入）
-          if (ps.panels && ps.panels.length > 0) {
+          // 依據 V2 各等級數值更新 levels 描述（僅取主表 panels[0]，保留 V1 未變動的基礎欄位與 changes 固定效果）
+          const hasPanelStats = Boolean(ps.panels && ps.panels.length > 0);
+          const FIXED_CHANGE_LABELS = new Set([
+            '最大攻擊目標數量', '目標數量', '精靈的目標數量',
+            '召喚石消耗', '魔法石消耗', '持續時間',
+            '物理防禦力與魔法防禦力增加', '連續使用限制',
+            '燃燒', '弱點屬性', '持續傷害',
+            '對BOSS的最大疊加層數', '聖靈祈禱增益效果期間的攻擊次數',
+            '最終傷害增加', '攻擊次數', '攻擊速度',
+            '每1層迴響的傷害', '受攻擊時的專注力'
+          ]);
+          const deletedChangeText = (ps.changes || [])
+            .filter(c => c.after === '刪除')
+            .map(c => c.label)
+            .join(' ');
+
+          if (hasPanelStats) {
             const p0 = ps.panels[0];
+            const panelLabelsText = (p0.stats || []).map(st => st.label).join(' ');
+            const hasMpInPanel = /MP/.test(panelLabelsText);
+            const hasDurInPanel = /持續時間/.test(panelLabelsText);
+            const hasMasteryInPanel = /熟練度/.test(panelLabelsText);
+            const hasCdInPanel = /冷卻時間/.test(panelLabelsText);
+
             if (!Array.isArray(s.levels)) s.levels = [null];
             for (let lv = 1; lv <= s.maxLevel; lv++) {
               const idx = lv - (p0.from || 1);
@@ -38664,6 +38685,26 @@ function getMergedProfessionsData(versionMode) {
                   parts.push(st.label + ': ' + val);
                 }
               }
+              // 保留 V1 未變動的基礎欄位（消耗MP / 持續時間 / 熟練度 / 冷卻時間）
+              if (meta.faction !== 'cygnus' && s.levels[lv] && s.levels[lv].effect && parts.length > 0) {
+                const oldItems = String(s.levels[lv].effect).split(/[、,]/).map(x => x.trim()).filter(Boolean);
+                const preserved = [];
+                for (const item of oldItems) {
+                  const key = item.split(/[:：]/)[0].trim();
+                  if (/^(消耗MP|MP消耗)$/.test(key) && !hasMpInPanel && !/MP消耗/.test(deletedChangeText)) {
+                    preserved.push(item);
+                  } else if (/^持續時間$/.test(key) && !hasDurInPanel && !/持續時間/.test(deletedChangeText)) {
+                    preserved.push(item);
+                  } else if (/^熟練度$/.test(key) && !hasMasteryInPanel) {
+                    preserved.push(item);
+                  } else if (/^冷卻時間$/.test(key) && !hasCdInPanel && !/冷卻時間/.test(deletedChangeText)) {
+                    preserved.push(item);
+                  }
+                }
+                if (preserved.length > 0) {
+                  parts.unshift(...preserved);
+                }
+              }
               if (parts.length > 0) {
                 s.levels[lv] = {
                   effect: parts.join('、'),
@@ -38672,6 +38713,42 @@ function getMergedProfessionsData(versionMode) {
               }
             }
           }
+
+          // 補齊 ps.changes 中的固定數值效果（不涵蓋區間字串或已存在的欄位）
+          if (Array.isArray(ps.changes) && ps.changes.length > 0 && Array.isArray(s.levels)) {
+            const fixedExtras = [];
+            for (const ch of ps.changes) {
+              if (!ch || !ch.after || ch.after === '無' || ch.after === '刪除' || ch.after.includes('~')) continue;
+              if (!FIXED_CHANGE_LABELS.has(ch.label)) continue;
+              fixedExtras.push(ch);
+            }
+            if (fixedExtras.length > 0) {
+              for (let lv = 1; lv <= s.maxLevel; lv++) {
+                if (!s.levels[lv] || !s.levels[lv].effect) continue;
+                let eff = s.levels[lv].effect;
+                const additions = [];
+                for (const ch of fixedExtras) {
+                  const alreadyHas =
+                    eff.includes(ch.label) ||
+                    (ch.label === '攻擊次數' && /命中次數|攻擊次數/.test(eff)) ||
+                    (ch.label === '持續時間' && /持續時間/.test(eff)) ||
+                    (ch.label === '物理防禦力與魔法防禦力增加' && /物理防禦力/.test(eff)) ||
+                    (ch.label === '最大攻擊目標數量' && /攻擊目標|攻擊數目/.test(eff));
+                  if (!alreadyHas) {
+                    additions.push(ch.label + ': ' + ch.after);
+                  }
+                }
+                if (additions.length > 0) {
+                  eff = eff + '、' + additions.join('、');
+                  s.levels[lv] = {
+                    effect: eff,
+                    fullDescription: 'Lv.' + lv + ': ' + eff
+                  };
+                }
+              }
+            }
+          }
+
           if (Array.isArray(s.levels)) {
             s.levels = s.levels.slice(0, s.maxLevel + 1);
           }
