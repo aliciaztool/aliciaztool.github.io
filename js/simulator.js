@@ -461,6 +461,7 @@ function renderSimulatorView() {
       const lvData = curLv > 0 && skill.levels && skill.levels[curLv] ? skill.levels[curLv] : null;
       const lv1Data = skill.levels && skill.levels[1] ? skill.levels[1] : null;
       const maxData = skill.levels && skill.levels[skill.maxLevel] ? skill.levels[skill.maxLevel] : null;
+      const cardPanel = showDesc ? buildCardLevelPanel(skill) : null;
 
       const cardBorder = isDeleted
         ? 'border-rose-500/30 bg-slate-900/50 opacity-70'
@@ -538,6 +539,7 @@ function renderSimulatorView() {
                 ${!lvData && maxData ? `<div class="p-2 rounded-lg bg-slate-800/80 border border-[var(--border)] text-slate-300"><strong>滿級 Lv.${skill.maxLevel}：</strong>${escapeHtml(maxData.effect)}</div>` : ''}
                 ${curLv > 0 && curLv < skill.maxLevel && skill.levels && skill.levels[curLv + 1] ? `<div class="text-[11px] text-sky-300"><strong>下一級 Lv.${curLv + 1}：</strong>${escapeHtml(skill.levels[curLv + 1].effect)}</div>` : ''}
                 ${curLv === 0 && lv1Data ? `<div class="text-[11px] text-slate-400"><strong>Lv.1：</strong>${escapeHtml(lv1Data.effect)}</div>` : ''}
+                ${cardPanel ? renderPanelWidget(cardPanel, `card_${state.slug}_${state.version}_${skill.id}`) : ''}
               </div>
             ` : ''}
           </div>
@@ -601,6 +603,46 @@ function getChipClass(tag) {
 
 const panelRegistry = new Map();
 
+function buildCardLevelPanel(skill) {
+  const maxLv = skill.maxLevel || 0;
+  if (maxLv <= 0 || !Array.isArray(skill.levels)) return null;
+
+  const statOrder = [];
+  const statMap = new Map();
+  for (let lv = 1; lv <= maxLv; lv++) {
+    const eff = skill.levels[lv] && skill.levels[lv].effect ? String(skill.levels[lv].effect) : '';
+    const items = eff.split(/[、,]/).map(x => x.trim()).filter(Boolean);
+    for (const item of items) {
+      const m = item.match(/^([^:：]+)\s*[:：]\s*(.+)$/);
+      const label = m ? m[1].trim() : '效果';
+      const val = m ? m[2].trim() : item;
+      if (!statMap.has(label)) {
+        const arr = new Array(maxLv).fill('-');
+        statMap.set(label, arr);
+        statOrder.push({ label, beforeText: arr, afterText: arr });
+      }
+      statMap.get(label)[lv - 1] = val;
+    }
+  }
+  if (statOrder.length === 0) return null;
+
+  let quick;
+  if (maxLv <= 5) quick = [1, maxLv];
+  else if (maxLv <= 10) quick = [1, 5, maxLv];
+  else if (maxLv <= 20) quick = [1, 10, maxLv];
+  else quick = [1, 10, 20, maxLv];
+  quick = Array.from(new Set(quick.filter(n => n >= 1 && n <= maxLv))).sort((a, b) => a - b);
+
+  return {
+    title: `各等級數值 （1~${maxLv}級）`,
+    from: 1,
+    to: maxLv,
+    quick,
+    singleCol: true,
+    stats: statOrder
+  };
+}
+
 function renderPanelStatRowsHtml(panel, selectedLv) {
   const from = panel.from || 1;
   const to = panel.to || 20;
@@ -608,6 +650,14 @@ function renderPanelStatRowsHtml(panel, selectedLv) {
   return (panel.stats || []).map(st => {
     const bef = st.beforeText && st.beforeText[idx] !== undefined ? st.beforeText[idx] : (st.beforeRange || '-');
     const aft = st.afterText && st.afterText[idx] !== undefined ? st.afterText[idx] : (st.afterRange || '-');
+    if (panel.singleCol) {
+      return `
+        <tr class="border-t border-[var(--border)]/60">
+          <th scope="row" class="py-1.5 px-2.5 text-left text-xs font-medium text-[var(--foreground)]">${escapeHtml(st.label)}</th>
+          <td class="py-1.5 px-2.5 text-xs font-semibold tabular-nums text-emerald-300">${escapeHtml(aft)}</td>
+        </tr>
+      `;
+    }
     const isSame = bef === aft;
     return `
       <tr class="border-t border-[var(--border)]/60">
@@ -670,10 +720,17 @@ function renderPanelWidget(panel, panelKey) {
     const cells = (panel.stats || []).map(st => {
       const bef = st.beforeText[lvIdx] || '-';
       const aft = st.afterText[lvIdx] || '-';
-      return `<td class="py-1 px-2 text-[11px] tabular-nums border-l border-[var(--border)]/40">${bef === aft ? escapeHtml(aft) : `<span class="text-slate-400">${escapeHtml(bef)}</span> → <span class="text-emerald-300 font-semibold">${escapeHtml(aft)}</span>`}</td>`;
+      const cellHtml = panel.singleCol
+        ? escapeHtml(aft)
+        : (bef === aft ? escapeHtml(aft) : `<span class="text-slate-400">${escapeHtml(bef)}</span> → <span class="text-emerald-300 font-semibold">${escapeHtml(aft)}</span>`);
+      return `<td class="py-1 px-2 text-[11px] tabular-nums border-l border-[var(--border)]/40">${cellHtml}</td>`;
     }).join('');
     allLevelsRows.push(`<tr class="border-t border-[var(--border)]/40"><th scope="row" class="py-1 px-2 text-left text-[11px] font-semibold text-amber-300">Lv.${lv}</th>${cells}</tr>`);
   }
+
+  const theadCols = panel.singleCol
+    ? '<th scope="col" class="py-1 px-2.5">項目</th><th scope="col" class="py-1 px-2.5">數值</th>'
+    : '<th scope="col" class="py-1 px-2.5">項目</th><th scope="col" class="py-1 px-2.5">調整前</th><th scope="col" class="py-1 px-2.5">調整後</th>';
 
   return `
     <div data-panel-widget="${escapeHtml(panelKey)}" class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-2.5">
@@ -689,9 +746,7 @@ function renderPanelWidget(panel, panelKey) {
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="text-[11px] text-[var(--muted-foreground)]">
-              <th scope="col" class="py-1 px-2.5">項目</th>
-              <th scope="col" class="py-1 px-2.5">調整前</th>
-              <th scope="col" class="py-1 px-2.5">調整後</th>
+              ${theadCols}
             </tr>
           </thead>
           <tbody data-panel-tbody>${rowsHtml}</tbody>
