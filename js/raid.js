@@ -96,12 +96,13 @@ const BOSSES = [
   {
     id: 'krexel',
     name: '樹王 (克雷賽爾)',
-    tag: '烏魯城副本｜需 Lv.170+',
+    tag: '烏魯城副本｜需 Lv.160+ (劍士/拳霸/閃雷/刀賊155+、法師/主教150+)',
+    shortTag: '6人副本｜需 Lv.150+/155+/160+',
     tagClass: 'bg-lime-500/20 text-lime-300 border-lime-500/40',
     idealSize: 6,
     minSize: 6,
-    minLevel: 170,
-    desc: '最低等級限制：170 等以上（改版後門檻，入場需靈魂燈籠）。指定配置：必備至少 2 位冰雷/火毒（樹王左右打怪暈怪控場），搭配會心之眼(弓/弩)、神聖之火(黑騎)、高爆發打手與 1 位 🍁 楓葉祝福 20。',
+    minLevel: 160,
+    desc: '最低等級：建議 160+、劍士(含聖魂)/拳霸/閃雷/刀賊 155+、法師/主教 150+（入場需靈魂燈籠）。指定配置：必備至少 2 位法師（冰雷/火毒為主，最多可含 1 主教、不可雙主教，樹王左右打怪控場），搭配 1 位會心之眼(弓/弩，限 1 隻眼)、神聖之火(黑騎)、高爆發打手與 1 位 🍁 楓葉祝福 20。',
     requireBishop: false,
     requireMage: true,
     requireSE: true,
@@ -112,14 +113,14 @@ const BOSSES = [
   {
     id: 'horntail',
     name: '闇黑龍王 (Horntail)',
-    tag: '遠征隊 12 人 (2 隊)｜需 Lv.160+ (劍士/拳霸/刀賊155+)',
-    shortTag: '12人遠征｜需 Lv.155+/160+',
+    tag: '遠征隊 12 人 (2 隊)｜需 Lv.160+ (劍士/拳霸/閃雷/刀賊/法師155+、主教150+)',
+    shortTag: '12人遠征｜需 Lv.150+/155+/160+',
     tagClass: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
     idealSize: 12,
     minSize: 6,
     isExpedition12: true,
     minLevel: 160,
-    desc: '最低等級：建議 160+、劍士/拳霸/刀賊只需 155+。遠征隊編制：12 人拆成 2 隊協同作戰，必備兩火 (每隊各 1 黑騎)、1 箭神、1 神射手、1 拳霸、兩刀賊，每隊至少1刀賊或標賊，並盡量兩隊各配置 1 位 🍁 楓葉祝福 20，外找補齊必要職業後優先劍士、減少敏職（支援「2刀賊配拳霸同隊」或「兩隊各1刀賊」）！',
+    desc: '最低等級：建議 160+、劍士(含聖魂)/拳霸/閃雷/刀賊/法師 155+、主教 150+。遠征隊編制：12 人拆成 2 隊協同作戰，必備兩火 (每隊各 1 黑騎)、1 箭神、1 神射手、1 拳霸、兩刀賊，每隊至少1刀賊或標賊，並盡量兩隊各配置 1 位 🍁 楓葉祝福 20，外找補齊必要職業後優先劍士、減少敏職（支援「2刀賊配拳霸同隊」或「兩隊各1刀賊」）！',
     requireBishop: false,
     requireMage: false,
     requireSE: true,
@@ -169,6 +170,64 @@ function isClassEnabledForBoss(member, cid, bossOrId = state.selectedBossId) {
 
 function hasClassMw20(member, cid) {
   return Boolean(member && !member.isPug && member.classMw20 && member.classMw20[cid]);
+}
+
+function getClassMaxRuns(member, cid) {
+  return member && !member.isPug && member.classMaxRuns && Number(member.classMaxRuns[cid]) === 2 ? 2 : 1;
+}
+
+function getClassName(member, cid) {
+  if (!member || member.isPug || !member.classNames || typeof member.classNames[cid] !== 'string') return '';
+  return member.classNames[cid].trim();
+}
+
+function getCharUsedCount(usedStore, memberId, cid) {
+  if (!usedStore) return 0;
+  const key = `${memberId}:${cid}`;
+  if (typeof usedStore.get === 'function') return usedStore.get(key) || 0;
+  if (typeof usedStore.has === 'function') return usedStore.has(key) ? 1 : 0;
+  return 0;
+}
+
+function isCharExhausted(usedStore, member, cid) {
+  if (!member || member.isPug) return false;
+  const mid = member.baseMemberId || member.id;
+  return getCharUsedCount(usedStore, mid, cid) >= getClassMaxRuns(member, cid);
+}
+
+function getCharRemainingRuns(usedStore, member, cid) {
+  if (!member || member.isPug) return 1;
+  const mid = member.baseMemberId || member.id;
+  return Math.max(0, getClassMaxRuns(member, cid) - getCharUsedCount(usedStore, mid, cid));
+}
+
+function cloneUsedCharMap(usedStore) {
+  const next = new Map();
+  if (usedStore && typeof usedStore.get === 'function' && typeof usedStore.forEach === 'function') {
+    usedStore.forEach((v, k) => next.set(k, v));
+  } else if (usedStore && typeof usedStore.forEach === 'function') {
+    usedStore.forEach(k => next.set(k, 1));
+  }
+  return next;
+}
+
+function incrementUsedChar(usedMap, memberId, cid) {
+  const key = `${memberId}:${cid}`;
+  usedMap.set(key, (usedMap.get(key) || 0) + 1);
+}
+
+function serializeUsedCharMap(usedStore) {
+  if (!usedStore) return '';
+  if (typeof usedStore.get === 'function' && typeof usedStore.entries === 'function') {
+    return Array.from(usedStore.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([k, v]) => `${k}*${v}`)
+      .join('|');
+  }
+  if (typeof usedStore.values === 'function') {
+    return Array.from(usedStore).sort().join('|');
+  }
+  return '';
 }
 
 function bossNeedsMw20(bossOrId = state.selectedBossId) {
@@ -379,7 +438,8 @@ function loadPlannerSettings() {
           bossId: j.bossId,
           slotKey: typeof j.slotKey === 'string' && j.slotKey ? j.slotKey : 'custom',
           ...(j.rules && typeof j.rules === 'object' ? { rules: { ...j.rules } } : {}),
-          ...(Array.isArray(j.customMemberIds) ? { customMemberIds: [...j.customMemberIds] } : {})
+          ...(Array.isArray(j.customMemberIds) ? { customMemberIds: [...j.customMemberIds] } : {}),
+          ...(j.memberPrefs && typeof j.memberPrefs === 'object' ? { memberPrefs: JSON.parse(JSON.stringify(j.memberPrefs)) } : {})
         }));
     }
 
@@ -417,7 +477,8 @@ function savePlannerSettings() {
         bossId: j.bossId,
         slotKey: j.slotKey,
         ...(j.rules ? { rules: { ...j.rules } } : {}),
-        ...(Array.isArray(j.customMemberIds) ? { customMemberIds: [...j.customMemberIds] } : {})
+        ...(Array.isArray(j.customMemberIds) ? { customMemberIds: [...j.customMemberIds] } : {}),
+        ...(j.memberPrefs && Object.keys(j.memberPrefs).length > 0 ? { memberPrefs: j.memberPrefs } : {})
       })),
       selectedMultiJobUid: state.selectedMultiJobUid,
       multiBossPugFilter: state.multiBossPugFilter || 'all',
@@ -523,7 +584,9 @@ function getLockedUsage() {
     }
     const entries = lockedClassesByMember.get(memberId);
     if (!entries) return false;
-    return entries.some(e => e.classId === classId);
+    const member = state.members.find(x => x.id === memberId);
+    const maxRuns = getClassMaxRuns(member, classId);
+    return entries.filter(e => e.classId === classId).length >= maxRuns;
   }
 
   function getClassLockEntries(memberId, classId) {
@@ -1106,22 +1169,6 @@ function renderPresetSlotOptions() {
     `<option value="custom">🛠️ 手動自由勾選出席人員</option>`;
 
   select.value = currentKey;
-
-  const daySel = document.getElementById('step2RangeDay');
-  const startSel = document.getElementById('step2RangeStart');
-  const endSel = document.getElementById('step2RangeEnd');
-  if (daySel && startSel && endSel) {
-    const parsed = parseSlotKey(currentKey);
-    const defDay = parsed ? parsed.dayId : 'sat';
-    const defStart = parsed ? parsed.startMin : 1200;
-    const defEnd = parsed ? parsed.endMin : 1380;
-    daySel.innerHTML = DAYS.map(d => `<option value="${d.id}" ${d.id === defDay ? 'selected' : ''}>${d.label}</option>`).join('');
-    startSel.innerHTML = buildTimeSelectOptions(0, 1425, Math.min(1425, defStart), 15);
-    endSel.innerHTML = buildTimeSelectOptions(15, 1440, Math.max(15, defEnd), 15);
-    daySel.value = defDay;
-    startSel.value = String(Math.min(1425, defStart));
-    endSel.value = String(Math.max(15, defEnd));
-  }
 }
 
 state.activeMemberIds = state.members.filter(m => !getLockedUsage().isMemberFullyExcluded(m)).map(m => m.id);
@@ -1135,8 +1182,18 @@ function getCombinations(arr, k) {
   return [...withFirst, ...withoutFirst];
 }
 
+const TIER160_BOSS_IDS = new Set(['horntail', 'krexel']);
+
+function isTier160Low150Class(cid) {
+  return cid === 'bs';
+}
+
+function isTier160Low155Class(cid) {
+  return ['hero', 'pala', 'dk', 'sm', 'bucc', 'st', 'shad', 'il', 'fp', 'fw'].includes(cid);
+}
+
 function isHorntail155Class(cid) {
-  return ['hero', 'pala', 'dk', 'bucc', 'shad'].includes(cid);
+  return isTier160Low155Class(cid);
 }
 const isWarriorClass = isHorntail155Class;
 
@@ -1144,10 +1201,34 @@ function getMinLevelForClass(bossOrId, cid) {
   const bObj = typeof bossOrId === 'string'
     ? BOSSES.find(b => b.id === bossOrId)
     : (bossOrId || BOSSES.find(b => b.id === state.selectedBossId));
-  if (bObj && bObj.id === 'horntail' && isHorntail155Class(cid)) {
-    return 155;
+  if (bObj && TIER160_BOSS_IDS.has(bObj.id)) {
+    if (bObj.id === 'krexel' && ['bs', 'il', 'fp', 'fw'].includes(cid)) return 150;
+    if (isTier160Low150Class(cid)) return 150;
+    if (isTier160Low155Class(cid)) return 155;
   }
   return bObj ? (bObj.minLevel || 1) : 1;
+}
+
+function formatClassLevelTagHtml(cid, lvl) {
+  if (lvl >= 170) {
+    return '<span class="text-lime-300">✓ 可全王 (含蝴蝶王/樹王/龍王)</span>';
+  }
+  const reqHt = getMinLevelForClass('horntail', cid);
+  const reqKrex = getMinLevelForClass('krexel', cid);
+  if (lvl >= reqHt && lvl >= reqKrex) {
+    const suffix = reqHt < 160 && lvl < 160 ? ` (${reqHt}+)` : '';
+    return `<span class="text-purple-300">✓ 可龍王/樹王/困拉/炎魔${suffix}</span>`;
+  }
+  if (lvl >= reqKrex) {
+    return `<span class="text-lime-300">✓ 可樹王/困拉/炎魔 (${reqKrex}+)</span>`;
+  }
+  if (lvl >= 140) {
+    return '<span class="text-emerald-400">✓ 可困拉/炎魔</span>';
+  }
+  if (lvl >= 135) {
+    return '<span class="text-amber-300">✓ 可炎魔 (未滿140)</span>';
+  }
+  return '<span class="text-rose-400">未滿135 (僅普拉)</span>';
 }
 
 function isClassEligibleForBoss(member, cid, bossOrId) {
@@ -1174,7 +1255,7 @@ function pickSmartPugClassesForParty(guildAssignment, pugMembers, boss, hintTarg
     const candidatePool = bId === 'horntail'
       ? ['dk', 'bm', 'mm', 'bucc', 'shad', 'hero', 'pala', 'bs']
       : bId === 'krexel'
-      ? ['il', 'fp', 'dk', 'bm', 'mm', 'nl', 'hero', 'bs']
+      ? ['il', 'fp', 'bs', 'dk', 'bm', 'mm', 'nl', 'hero']
       : bId === 'epinea'
       ? ['dk', 'nl', 'bm', 'mm', 'hero', 'shad', 'cors', 'bucc', 'bs']
       : ['bs', 'dk', 'bm', 'mm', 'il', 'fp', 'nl', 'hero', 'bucc', 'shad'];
@@ -1198,7 +1279,7 @@ function pickSmartPugClassesForParty(guildAssignment, pugMembers, boss, hintTarg
     if (counts.bucc < 1) neededQueue.push('bucc');
     if (counts.shad < 1) neededQueue.push('shad');
   } else if (bId === 'krexel') {
-    const mages = counts.il + counts.fp;
+    const mages = counts.il + counts.fp + Math.min(counts.bs, 1);
     for (let m = mages; m < 2; m++) neededQueue.push(m === 0 ? 'il' : 'fp');
     if (counts.dk < 1) neededQueue.push('dk');
     if (counts.bm + counts.mm < 1) neededQueue.push('bm');
@@ -1441,7 +1522,8 @@ function scoreAssignment(assignment, boss, options = {}) {
     }
   }
 
-  if (boss.id === 'zakum' && bishops > 1) return null;
+  if ((boss.id === 'zakum' || boss.id === 'krexel') && bishops > 1) return null;
+  if (boss.id === 'krexel' && seCount > 1) return null;
   if (state.requireBishop) {
     if (boss.id === 'hpap' || boss.id === 'zakum') {
       if (bishops !== 1) return null;
@@ -1453,7 +1535,7 @@ function scoreAssignment(assignment, boss, options = {}) {
     if (boss.id === 'hpap') {
       if (mageDps !== 1) return null;
     } else if (boss.id === 'krexel') {
-      if (mageDps < 2) return null;
+      if (mageDps < 1 || mageDps + Math.min(bishops, 1) < 2) return null;
     } else if (mageDps < 1) {
       return null;
     }
@@ -1518,12 +1600,13 @@ function scoreAssignment(assignment, boss, options = {}) {
       tags.push(`${bishops} 主教`);
     }
   } else if (boss.id === 'krexel') {
-    if (mageDps >= 2) {
+    const krexelMages = mageDps + Math.min(bishops, 1);
+    if (krexelMages >= 2) {
       score += 36;
-      tags.push(`★ ${mageDps} 法師 (樹王左右打怪暈怪控場)`);
-    } else if (mageDps === 1) {
+      tags.push(`★ ${krexelMages} 法師${bishops > 0 ? ' (含主教)' : ''} (樹王左右打怪控場)`);
+    } else if (krexelMages === 1) {
       score += 15;
-      tags.push('1 法師 (冰雷/火毒)');
+      tags.push('1 法師 (冰雷/火毒/主教)');
     }
     if (seCount >= 1) {
       const seBeneficiaries = nlCount + heroCount + hbCount + seCount;
@@ -1540,9 +1623,9 @@ function scoreAssignment(assignment, boss, options = {}) {
     }
     if (bishops === 1) {
       score += state.requireBishop ? 20 : 8;
-      tags.push('1 主教輔助 (非必備)');
+      tags.push('1 主教 (祈禱/補血/可計入兩法)');
     } else if (bishops > 1) {
-      score -= 15;
+      score -= 5;
       tags.push(`${bishops} 主教`);
     }
   } else if (boss.id === 'epinea') {
@@ -2093,11 +2176,11 @@ function buildUnusedMemberView(member, usedPairSet, alreadyPlayed, boss) {
     baseName: member.name,
     baseMemberId: member.id,
     lockedClass: null,
-    preferredClass: (member.preferredClass && !usedPairSet.has(`${member.id}:${member.preferredClass}`)) ? member.preferredClass : null,
-    manualPref: Boolean(member.manualPref && member.preferredClass && !usedPairSet.has(`${member.id}:${member.preferredClass}`)),
+    preferredClass: (member.preferredClass && !isCharExhausted(usedPairSet, member, member.preferredClass)) ? member.preferredClass : null,
+    manualPref: Boolean(member.manualPref && member.preferredClass && !isCharExhausted(usedPairSet, member, member.preferredClass)),
     priorityAttend: false
   };
-  const altClasses = member.classes.filter(cid => !usedPairSet.has(`${member.id}:${cid}`) && isClassAllowedForMember(clone, cid, boss));
+  const altClasses = member.classes.filter(cid => !isCharExhausted(usedPairSet, member, cid) && isClassAllowedForMember(clone, cid, boss));
   return altClasses.length > 0 ? { ...clone, classes: altClasses } : null;
 }
 
@@ -2619,9 +2702,13 @@ function computeTwoPartySplits() {
         }
 
         for (const candR1 of r1Candidates) {
-          const usedSet1 = new Set(
-            candR1.assignment.filter(x => !x.member.isPug).map(x => `${x.member.id}:${x.classId}`)
-          );
+          const usedSet1 = new Map();
+          candR1.assignment.forEach(x => {
+            if (!x.member.isPug) {
+              const mid = x.member.baseMemberId || x.member.id;
+              incrementUsedChar(usedSet1, mid, x.classId);
+            }
+          });
           const availHelpers = r1GuildMembers
             .map(h => buildUnusedMemberView(h, usedSet1, true, boss))
             .filter(Boolean);
@@ -2811,6 +2898,7 @@ function computeThreePartySplits(runCount = 3) {
     const lockedOk = Boolean(m.lockedClass && eligClasses.includes(m.lockedClass));
     return {
       id: m.id,
+      member: m,
       lockedClass: lockedOk ? m.lockedClass : null,
       eligClasses
     };
@@ -2847,9 +2935,13 @@ function computeThreePartySplits(runCount = 3) {
 
       if (restrictLocked) {
         const cid = gi.lockedClass;
-        if (!usedPairs.has(`${gi.id}:${cid}`)) {
-          availCnt = 1;
-          if (cid === 'bs') hasBs = true;
+        const rem = getCharRemainingRuns(usedPairs, gi.member, cid);
+        if (rem > 0) {
+          availCnt = rem;
+          if (cid === 'bs') {
+            hasBs = true;
+            if (boss.id === 'krexel') hasMage = true;
+          }
           else if (cid === 'il' || cid === 'fp') hasMage = true;
           else if (cid === 'bm' || cid === 'mm') hasSE = true;
           else if (cid === 'dk') hasHB = true;
@@ -2861,9 +2953,13 @@ function computeThreePartySplits(runCount = 3) {
         const classes = gi.eligClasses;
         for (let j = 0; j < classes.length; j++) {
           const cid = classes[j];
-          if (usedPairs.has(`${gi.id}:${cid}`)) continue;
-          availCnt++;
-          if (cid === 'bs') hasBs = true;
+          const rem = getCharRemainingRuns(usedPairs, gi.member, cid);
+          if (rem <= 0) continue;
+          availCnt += rem;
+          if (cid === 'bs') {
+            hasBs = true;
+            if (boss.id === 'krexel') hasMage = true;
+          }
           else if (cid === 'il' || cid === 'fp') hasMage = true;
           else if (cid === 'bm' || cid === 'mm') hasSE = true;
           else if (cid === 'dk') hasHB = true;
@@ -2892,7 +2988,7 @@ function computeThreePartySplits(runCount = 3) {
     if (unplayedCount > runsLeft * 6 + maxUnplayedAtEnd) return false;
 
     if (state.requireBishop && remBs + pugCap < runsLeft) return false;
-    const magesNeededPerRun = boss.id === 'krexel' ? 2 : (state.requireMage ? 1 : 0);
+    const magesNeededPerRun = state.requireMage ? (boss.id === 'krexel' ? 2 : 1) : 0;
     if (magesNeededPerRun > 0 && remMage + pugCap < magesNeededPerRun * runsLeft) return false;
     if (state.requireSE && remSE + pugCap < runsLeft) return false;
     if (state.requireHB && remHB + pugCap < runsLeft) return false;
@@ -2971,6 +3067,7 @@ function computeThreePartySplits(runCount = 3) {
       if (mwClasses.length === 0) return null;
       return {
         id: m.id,
+        member: m,
         lockedClass: m.lockedClass || null,
         lockedEligible: Boolean(m.lockedClass && isClassAllowedForMember(m, m.lockedClass, boss)),
         mwClasses
@@ -2982,18 +3079,18 @@ function computeThreePartySplits(runCount = 3) {
     let total = 0;
     for (const entry of mw20GuildEntries) {
       if (!playedSet.has(entry.id) && entry.lockedEligible) {
-        const lockedIsMw = (entry.mwClasses.includes(entry.lockedClass) && !usedPairs.has(`${entry.id}:${entry.lockedClass}`)) ? 1 : 0;
+        const lockedIsMw = (entry.mwClasses.includes(entry.lockedClass) && !isCharExhausted(usedPairs, entry.member, entry.lockedClass)) ? 1 : 0;
         let otherMw = 0;
         if (capPerMember > 1) {
           for (const cid of entry.mwClasses) {
-            if (cid !== entry.lockedClass && !usedPairs.has(`${entry.id}:${cid}`)) otherMw++;
+            if (cid !== entry.lockedClass && !isCharExhausted(usedPairs, entry.member, cid)) otherMw++;
           }
         }
         total += Math.min(capPerMember, lockedIsMw + otherMw);
       } else {
         let mwCnt = 0;
         for (const cid of entry.mwClasses) {
-          if (!usedPairs.has(`${entry.id}:${cid}`)) mwCnt++;
+          if (!isCharExhausted(usedPairs, entry.member, cid)) mwCnt++;
         }
         total += Math.min(capPerMember, mwCnt);
       }
@@ -3036,7 +3133,7 @@ function computeThreePartySplits(runCount = 3) {
     for (const targetSizes of cfg.tuples) {
       let beam = [{
         parties: [],
-        used: new Set(),
+        used: new Map(),
         played: new Set(),
         totalPugs: 0,
         sumScore: 0
@@ -3088,12 +3185,12 @@ function computeThreePartySplits(runCount = 3) {
                 const dKey = getStageDiversityKey(sCur, null, playedNext);
                 const prev = bucketMap.get(dKey);
                 if (prev && sCur.score <= prev.sCur.score) continue;
-                const usedNext = new Set(st.used);
+                const usedNext = cloneUsedCharMap(st.used);
                 for (let i = 0; i < sCur.assignment.length; i++) {
                   const item = sCur.assignment[i];
                   if (!item.member.isPug) {
                     const mid = item.member.baseMemberId || item.member.id;
-                    usedNext.add(`${mid}:${item.classId}`);
+                    incrementUsedChar(usedNext, mid, item.classId);
                   }
                 }
                 if (!canRemainingCoverRuns(usedNext, playedNext, runsLeftAfter, (state.allowPug ? 0 : remGuildNeeded), targetLast)) continue;
@@ -3319,7 +3416,44 @@ function getSlotRawMemberIds(slotKey) {
     .map(m => m.id);
 }
 
-function getSlotAvailableMembersForBoss(slotKey, boss, usedCharPairs, customMemberIds = null) {
+function getJobMemberPref(job, member) {
+  if (!member) {
+    return { priorityAttend: false, lockedClass: null, preferredClass: null, manualPref: false };
+  }
+  if (job) {
+    const p = job.memberPrefs && job.memberPrefs[member.id];
+    if (p && typeof p === 'object') {
+      return {
+        priorityAttend: !!p.priorityAttend,
+        lockedClass: p.lockedClass || null,
+        preferredClass: p.preferredClass ?? null,
+        manualPref: !!p.manualPref
+      };
+    }
+    return {
+      priorityAttend: false,
+      lockedClass: null,
+      preferredClass: member.mainClass || (member.classes && member.classes[0]) || null,
+      manualPref: false
+    };
+  }
+  return {
+    priorityAttend: !!member.priorityAttend,
+    lockedClass: member.lockedClass || null,
+    preferredClass: member.preferredClass ?? null,
+    manualPref: !!member.manualPref
+  };
+}
+
+function setJobMemberPref(job, member, patch) {
+  if (!job || !member) return;
+  job.memberPrefs = job.memberPrefs || {};
+  const cur = getJobMemberPref(job, member);
+  job.memberPrefs[member.id] = { ...cur, ...patch };
+  state.multiBossResults = null;
+}
+
+function getSlotAvailableMembersForBoss(slotKey, boss, usedCharPairs, customMemberIds = null, job = null) {
   let rawList;
   if (!slotKey || slotKey === 'custom') {
     const allowedIds = new Set(Array.isArray(customMemberIds) ? customMemberIds : state.activeMemberIds);
@@ -3327,11 +3461,23 @@ function getSlotAvailableMembersForBoss(slotKey, boss, usedCharPairs, customMemb
   } else {
     rawList = state.members.filter(m => isMemberAvailableForSlotKey(m, slotKey));
   }
+  if (job) {
+    rawList = rawList.map(m => {
+      const pref = getJobMemberPref(job, m);
+      return {
+        ...m,
+        priorityAttend: pref.priorityAttend,
+        lockedClass: pref.lockedClass,
+        preferredClass: pref.preferredClass,
+        manualPref: pref.manualPref
+      };
+    });
+  }
   const effective = getEffectiveMembersForPlanning(rawList, boss);
   const out = [];
   for (const m of effective) {
     const availClasses = m.classes.filter(cid =>
-      isClassAllowedForMember(m, cid, boss) && (!usedCharPairs || !usedCharPairs.has(`${m.id}:${cid}`))
+      isClassAllowedForMember(m, cid, boss) && (!usedCharPairs || !isCharExhausted(usedCharPairs, m, cid))
     );
     if (availClasses.length === 0) continue;
     const lockedClass = (m.lockedClass && availClasses.includes(m.lockedClass)) ? m.lockedClass : null;
@@ -3386,7 +3532,13 @@ function analyzeMissingForMultiBoss(parties, boss, jobRules = null) {
     if (r.requireBishop && bishops < 1) missingRoles.push('主教');
     if (r.requireMage) {
       const needMage = boss.id === 'krexel' ? 2 : 1;
-      if (mages < needMage) missingRoles.push(`冰雷/火毒×${needMage - mages}`);
+      const effectiveMages = boss.id === 'krexel' ? (mages + Math.min(bishops, 1)) : mages;
+      if (effectiveMages < needMage) {
+        const label = boss.id === 'krexel'
+          ? (bishops >= 1 ? '冰雷/火毒' : '法師(最多1主教)')
+          : '冰雷/火毒';
+        missingRoles.push(`${label}×${needMage - effectiveMages}`);
+      }
     }
     if (r.requireSE && se < 1) missingRoles.push('弓/弩手(會心)');
     if (r.requireHB && hb < 1) missingRoles.push('黑騎士(火)');
@@ -3424,7 +3576,7 @@ function buildMultiBossScarcityMap(remainingQueue, usedCharPairs) {
     const rBoss = BOSSES.find(b => b.id === rj.bossId);
     if (!rBoss) continue;
     const rRules = rj.rules || createDefaultRulesForBoss(rBoss);
-    const avail = getSlotAvailableMembersForBoss(rj.slotKey, rBoss, usedCharPairs, rj.customMemberIds);
+    const avail = getSlotAvailableMembersForBoss(rj.slotKey, rBoss, usedCharPairs, rj.customMemberIds, rj);
     const carriers = {
       bs: 0, mage: 0, se: 0, hb: 0, nl: 0, shad: 0, bucc: 0, mw20: 0, totalChars: 0
     };
@@ -3435,7 +3587,7 @@ function buildMultiBossScarcityMap(remainingQueue, usedCharPairs) {
       m.classes.forEach(cid => {
         carriers.totalChars++;
         if (cid === 'bs') { carriers.bs++; memberIdsByRole.bs.add(`${m.id}:${cid}`); }
-        if (cid === 'il' || cid === 'fp') { carriers.mage++; memberIdsByRole.mage.add(`${m.id}:${cid}`); }
+        if (cid === 'il' || cid === 'fp' || (rBoss.id === 'krexel' && cid === 'bs')) { carriers.mage++; memberIdsByRole.mage.add(`${m.id}:${cid}`); }
         if (cid === 'bm' || cid === 'mm') { carriers.se++; memberIdsByRole.se.add(`${m.id}:${cid}`); }
         if (cid === 'dk') { carriers.hb++; memberIdsByRole.hb.add(`${m.id}:${cid}`); }
         if (cid === 'nl') { carriers.nl++; memberIdsByRole.nl.add(`${m.id}:${cid}`); }
@@ -3476,10 +3628,20 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
   if (!availMembers || availMembers.length === 0) return [];
   const baseRules = jobRules || createDefaultRulesForBoss(boss);
   const pendingPriorityIds = (priorityCtx && priorityCtx.pendingPriorityIds) || new Set();
+  const unplayedMemberIds = (priorityCtx && priorityCtx.unplayedMemberIds) || new Set();
+  const lastChanceMemberIds = (priorityCtx && priorityCtx.lastChanceMemberIds) || new Set();
+  const memberScheduledDays = (priorityCtx && priorityCtx.memberScheduledDays) || null;
   const hasMoreSameBoss = Boolean(priorityCtx && priorityCtx.hasMoreSameBoss);
   const isCustomSlot = Boolean(priorityCtx && priorityCtx.isCustomSlot);
   const avoidZakumDays = (priorityCtx && priorityCtx.avoidZakumDays) || new Set();
   const anyScheduleSet = Boolean(priorityCtx && priorityCtx.anyScheduleSet);
+
+  const memberPriorityWeight = (m) => {
+    const id = m.baseMemberId || m.id;
+    return (pendingPriorityIds.has(id) ? 4 : 0)
+      + (lastChanceMemberIds.has(id) ? 2 : 0)
+      + (unplayedMemberIds.has(id) ? 1 : 0);
+  };
 
   const getCandidateDiversifyKey = (s) => {
     const humanIds = s.assignment.filter(a => !a.member.isPug).map(a => a.member.baseMemberId || a.member.id).sort().join(',');
@@ -3499,6 +3661,46 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
     return DAYS.some(d => !avoidSet.has(d.id) && getMemberDayRanges(fullM, d.id).some(r => (r.end - r.start) >= 90));
   };
 
+  const buildTimeCompatibleSubsets = (pool, size, limit = 24, preferAvoidDays = null, minDurMin = 60) => {
+    if (!pool || pool.length < size || size <= 0) return [];
+    const rawPool = pool.map(m => state.members.find(x => x.id === (m.baseMemberId || m.id)) || m);
+    const segs = buildCandidateSlotDescriptors(rawPool).filter(seg => seg.rawMembers.length >= size);
+    if (segs.length === 0) return [];
+    const prefDaySet = getPreferredDaySet();
+    segs.sort((a, b) => {
+      const aAvoid = preferAvoidDays && preferAvoidDays.has(a.dayId) ? 1 : 0;
+      const bAvoid = preferAvoidDays && preferAvoidDays.has(b.dayId) ? 1 : 0;
+      if (aAvoid !== bAvoid) return aAvoid - bAvoid;
+      const aQual = (a.endMin - a.startMin) >= minDurMin ? 1 : 0;
+      const bQual = (b.endMin - b.startMin) >= minDurMin ? 1 : 0;
+      if (aQual !== bQual) return bQual - aQual;
+      const aPref = prefDaySet.has(a.dayId) ? 1 : 0;
+      const bPref = prefDaySet.has(b.dayId) ? 1 : 0;
+      if (aPref !== bPref) return bPref - aPref;
+      return (b.rawMembers.length - a.rawMembers.length) || ((b.endMin - b.startMin) - (a.endMin - a.startMin));
+    });
+    const poolById = new Map(pool.map(m => [m.baseMemberId || m.id, m]));
+    const out = [];
+    const seen = new Set();
+    for (const seg of segs) {
+      const segPool = seg.rawMembers
+        .map(rm => poolById.get(rm.id))
+        .filter(Boolean)
+        .sort((a, b) => memberPriorityWeight(b) - memberPriorityWeight(a));
+      if (segPool.length < size) continue;
+      const combos = getBoundedCombinations(segPool, size, 12);
+      for (const sub of combos) {
+        const key = sub.map(m => m.id).sort().join(',');
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(sub);
+          if (out.length >= limit) return out;
+        }
+      }
+    }
+    return out;
+  };
+
   const evalSinglePool = (evalBoss, relaxRules) => {
     const overrides = relaxRules
       ? { ...baseRules, requireBishop: false, requireMage: false, requireSE: false, requireHB: false, requireBucc: false, requireShad: false, requireNL: false }
@@ -3506,10 +3708,13 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
     return withBossRuleState(evalBoss, () => {
       const targetSize = Math.min(6, availMembers.length);
       if (targetSize === 0) return [];
-      const orderedAvail = pendingPriorityIds.size > 0
-        ? [...availMembers].sort((a, b) => (pendingPriorityIds.has(b.id) ? 1 : 0) - (pendingPriorityIds.has(a.id) ? 1 : 0))
+      const orderedAvail = (pendingPriorityIds.size > 0 || unplayedMemberIds.size > 0 || lastChanceMemberIds.size > 0)
+        ? [...availMembers].sort((a, b) => memberPriorityWeight(b) - memberPriorityWeight(a))
         : availMembers;
-      const subsets = getBoundedCombinations(orderedAvail, targetSize, 28);
+      const minDur = evalBoss.minDurationMin || 60;
+      const subsets = (isCustomSlot && anyScheduleSet)
+        ? buildTimeCompatibleSubsets(orderedAvail, targetSize, 32, evalBoss.id === 'zakum' ? avoidZakumDays : null, minDur)
+        : getBoundedCombinations(orderedAvail, targetSize, 28);
       const seenSub = new Set(subsets.map(sub => sub.map(m => m.id).sort().join(',')));
       const addUniqueSubsets = (extraList) => {
         extraList.forEach(sub => {
@@ -3521,7 +3726,7 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
         });
       };
 
-      if (pendingPriorityIds.size > 0 && orderedAvail.length > targetSize) {
+      if (pendingPriorityIds.size > 0 && orderedAvail.length > targetSize && !(isCustomSlot && anyScheduleSet)) {
         const priMembers = orderedAvail.filter(m => pendingPriorityIds.has(m.id));
         const nonPriMembers = orderedAvail.filter(m => !pendingPriorityIds.has(m.id));
         if (priMembers.length > 0 && priMembers.length <= targetSize) {
@@ -3531,61 +3736,53 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
         }
       }
 
-      if (isCustomSlot && evalBoss.id === 'zakum' && anyScheduleSet) {
-        if (avoidZakumDays.size > 0) {
-          const otherDayMembers = orderedAvail.filter(m => hasQualifiedDayOutside(m, avoidZakumDays));
-          if (otherDayMembers.length >= 1) {
-            const subSize = Math.min(targetSize, otherDayMembers.length);
-            addUniqueSubsets(getBoundedCombinations(otherDayMembers, subSize, 16));
-          }
-        } else if (orderedAvail.length > targetSize) {
-          const bySingleDay = new Map();
-          orderedAvail.forEach(m => {
-            const fullM = state.members.find(x => x.id === (m.baseMemberId || m.id)) || m;
-            const qualDays = DAYS.filter(d => getMemberDayRanges(fullM, d.id).some(r => (r.end - r.start) >= 90)).map(d => d.id);
-            if (qualDays.length === 1) {
-              const dId = qualDays[0];
-              if (!bySingleDay.has(dId)) bySingleDay.set(dId, []);
-              bySingleDay.get(dId).push(m);
-            }
-          });
-          bySingleDay.forEach(sameDayGroup => {
-            if (sameDayGroup.length >= 2 && sameDayGroup.length <= targetSize) {
-              const sameDayIds = new Set(sameDayGroup.map(m => m.id));
-              const restPool = orderedAvail.filter(m => !sameDayIds.has(m.id));
-              const needRest = targetSize - sameDayGroup.length;
-              const restSubs = needRest === 0 ? [[]] : getBoundedCombinations(restPool, needRest, 12);
-              addUniqueSubsets(restSubs.map(rs => [...sameDayGroup, ...rs]));
-            }
-          });
-        }
-      }
-
       const bucket = new Map();
 
       const consider = (s) => {
         let priHitCount = 0;
-        if (pendingPriorityIds.size > 0) {
-          const seenHuman = new Set();
-          s.assignment.forEach(a => {
-            if (!a.member.isPug) {
-              const mid = a.member.baseMemberId || a.member.id;
-              if (pendingPriorityIds.has(mid) && !seenHuman.has(mid)) {
-                seenHuman.add(mid);
-                priHitCount++;
-              }
+        let unplayedHitCount = 0;
+        let lastChanceHitCount = 0;
+        const seenHuman = new Set();
+        s.assignment.forEach(a => {
+          if (!a.member.isPug) {
+            const mid = a.member.baseMemberId || a.member.id;
+            if (!seenHuman.has(mid)) {
+              seenHuman.add(mid);
+              if (pendingPriorityIds.has(mid)) priHitCount++;
+              if (unplayedMemberIds.has(mid)) unplayedHitCount++;
+              if (lastChanceMemberIds.has(mid)) lastChanceHitCount++;
             }
-          });
-        }
+          }
+        });
         let timeRankBoost = 0;
-        if (isCustomSlot && evalBoss.id === 'zakum' && anyScheduleSet) {
-          const ti = findCommonTimeSlotsForAssignment(s.assignment, null, avoidZakumDays, { minDurationMin: 90, idealDurationMin: 120 });
-          if (ti.primary && ti.primary.duration >= 90 && !avoidZakumDays.has(ti.primary.dayId)) {
-            timeRankBoost = 260;
-          } else if (ti.primary && avoidZakumDays.has(ti.primary.dayId)) {
-            timeRankBoost = -260;
-          } else if (!ti.primary) {
-            timeRankBoost = -200;
+        let hasSameDayConflict = false;
+        if (isCustomSlot && anyScheduleSet) {
+          const blockedDays = new Set(evalBoss.id === 'zakum' ? avoidZakumDays : []);
+          if (memberScheduledDays) {
+            s.assignment.forEach(a => {
+              if (!a.member.isPug) {
+                const mid = a.member.baseMemberId || a.member.id;
+                const dSet = memberScheduledDays.get(mid);
+                if (dSet) dSet.forEach(d => blockedDays.add(d));
+              }
+            });
+          }
+          const ti = findCommonTimeSlotsForAssignment(
+            s.assignment,
+            null,
+            blockedDays,
+            { minDurationMin: evalBoss.minDurationMin || 60, idealDurationMin: evalBoss.idealDurationMin || 60 }
+          );
+          if (!ti.primary) return;
+          if (blockedDays.has(ti.primary.dayId)) {
+            hasSameDayConflict = true;
+            timeRankBoost = -500;
+          } else if (evalBoss.id === 'zakum') {
+            if (ti.primary.duration >= 90) {
+              timeRankBoost = 260;
+            }
+          } else {
+            timeRankBoost = ti.qualifiedMatches.length > 0 ? 120 : 40;
           }
         }
         const nonPugList = s.assignment.filter(a => !a.member.isPug);
@@ -3593,13 +3790,16 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
           ? nonPugList.reduce((sum, a) => sum + (a.level || getClassLevel(a.member, a.classId)), 0) / nonPugList.length
           : 140;
         const prefOrderBoost = nonPugList.reduce((sum, a) => sum + getMemberClassPriorityPoints(a.member, a.classId) * 0.5, 0);
-        const qualityBoost = (avgLvl - 140) * 0.5 + prefOrderBoost;
-        const priBoost = priHitCount * (hasMoreSameBoss ? 60 : 350);
-        const rank = s.score + s.assignment.length * 25 + qualityBoost + priBoost + timeRankBoost - computeFutureScarcityPenalty(s.assignment, futureDemand);
+        const lvlWeight = (evalBoss.minLevel || 1) >= 160 ? 3.0 : (evalBoss.minLevel || 1) >= 135 ? 1.2 : 0.3;
+        const qualityBoost = (avgLvl - 140) * lvlWeight + prefOrderBoost;
+        const priBoost = priHitCount * 600;
+        const unplayedBoost = lastChanceHitCount * 240 + unplayedHitCount * 120;
+        const dualBoxCount = s.assignment.filter(a => a.isDualSecondary).length;
+        const rank = s.score + s.assignment.length * 25 + qualityBoost + priBoost + unplayedBoost + timeRankBoost - dualBoxCount * 80 - computeFutureScarcityPenalty(s.assignment, futureDemand);
         const key = getCandidateDiversifyKey(s);
         const prev = bucket.get(key);
         if (!prev || rank > prev.rank) {
-          bucket.set(key, { s, rank });
+          bucket.set(key, { s, rank, hasSameDayConflict, lastChanceHitCount });
         }
       };
 
@@ -3613,10 +3813,19 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
         }
       }
 
-      if (baseRules.allowDualBox && availMembers.length < 6) {
-        const maxH = Math.min(5, availMembers.length);
-        for (let h = 1; h <= maxH; h++) {
-          const dualSubs = getBoundedCombinations(availMembers, h, 16);
+      const hasCleanFullGuildCandidate = () => Array.from(bucket.values()).some(x =>
+        x.s.assignment.length >= 6 &&
+        !x.s.assignment.some(a => a.member.isPug) &&
+        !x.hasSameDayConflict &&
+        (lastChanceMemberIds.size === 0 || x.lastChanceHitCount > 0)
+      );
+
+      if (baseRules.allowDualBox && !hasCleanFullGuildCandidate()) {
+        const maxH = Math.min(5, orderedAvail.length);
+        for (let h = maxH; h >= 1; h--) {
+          const dualSubs = (isCustomSlot && anyScheduleSet)
+            ? buildTimeCompatibleSubsets(orderedAvail, h, 16, evalBoss.id === 'zakum' ? avoidZakumDays : null, minDur)
+            : getBoundedCombinations(orderedAvail, h, 16);
           const reqDual = Math.min(3, 6 - h);
           for (const sub of dualSubs) {
             const dualAsns = generateDualBoxAssignmentsForParty(sub, reqDual, evalBoss.minLevel || 1, evalBoss);
@@ -3625,36 +3834,25 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
               if (s) consider(s);
             }
           }
+          if (hasCleanFullGuildCandidate()) {
+            break;
+          }
         }
       }
 
-      const hasFullGuildCandidate = Array.from(bucket.values()).some(
-        x => x.s.assignment.length >= 6 && !x.s.assignment.some(a => a.member.isPug)
-      );
-
-      if (baseRules.allowPug && !hasFullGuildCandidate) {
+      if (baseRules.allowPug && !hasCleanFullGuildCandidate()) {
         const pugCountsToTry = (!baseRules.pugCount || baseRules.pugCount === 'auto')
-          ? [orderedAvail.length < 6 ? Math.max(1, 6 - orderedAvail.length) : 1]
+          ? (orderedAvail.length < 6 ? [Math.max(1, 6 - orderedAvail.length)] : [1, 2, 3])
           : [Math.min(5, Math.max(1, Number(baseRules.pugCount) || 1))];
         for (const pCnt of pugCountsToTry) {
           const guildSize = Math.min(orderedAvail.length, 6 - pCnt);
           if (guildSize < 1) continue;
-          const pugGuildSubs = getBoundedCombinations(orderedAvail, guildSize, 16);
-          if (isCustomSlot && evalBoss.id === 'zakum' && anyScheduleSet && avoidZakumDays.size > 0) {
-            const otherDayMembers = orderedAvail.filter(m => hasQualifiedDayOutside(m, avoidZakumDays));
-            if (otherDayMembers.length >= 1) {
-              const seenPugSub = new Set(pugGuildSubs.map(sub => sub.map(m => m.id).sort().join(',')));
-              const subSize = Math.min(guildSize, otherDayMembers.length);
-              getBoundedCombinations(otherDayMembers, subSize, 12).forEach(sub => {
-                const key = sub.map(m => m.id).sort().join(',');
-                if (!seenPugSub.has(key)) {
-                  seenPugSub.add(key);
-                  pugGuildSubs.push(sub);
-                }
-              });
-            }
-          }
+          const pugGuildSubs = (isCustomSlot && anyScheduleSet)
+            ? buildTimeCompatibleSubsets(orderedAvail, guildSize, 20, evalBoss.id === 'zakum' ? avoidZakumDays : null, minDur)
+            : getBoundedCombinations(orderedAvail, guildSize, 16);
+          if (pugGuildSubs.length === 0) continue;
           const pugs = createPugMembers(pCnt, evalBoss.minLevel || 1);
+          const beforeCount = bucket.size;
           for (const sub of pugGuildSubs) {
             const asns = generateAssignmentsForParty([...sub, ...pugs], evalBoss.minLevel || 1, evalBoss);
             const cap = asns.length > 180 ? 180 : asns.length;
@@ -3663,6 +3861,9 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
               const s = scoreAssignment(asn, evalBoss);
               if (s) consider(s);
             }
+          }
+          if ((!baseRules.pugCount || baseRules.pugCount === 'auto') && bucket.size > beforeCount) {
+            break;
           }
         }
       }
@@ -3692,7 +3893,9 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
           : baseRules;
         return withBossRuleState(evalBoss, () => {
           const target2 = Math.min(6, remMembers.length);
-          const subs2 = getBoundedCombinations(remMembers, target2, 20);
+          const subs2 = (isCustomSlot && anyScheduleSet)
+            ? buildTimeCompatibleSubsets(remMembers, target2, 20, null, evalBoss.minDurationMin || 60)
+            : getBoundedCombinations(remMembers, target2, 20);
           let best2 = null;
           let bestRank2 = -Infinity;
           for (const sub2 of subs2) {
@@ -3702,7 +3905,25 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
               const asn2 = asns2.length > 200 ? asns2[Math.floor((i * asns2.length) / 200)] : asns2[i];
               const s2 = scoreAssignment(asn2, evalBoss, { isSplitSubParty: true });
               if (!s2) continue;
-              const rank2 = s2.score + s2.assignment.length * 25 - computeFutureScarcityPenalty(s2.assignment, futureDemand);
+              if (isCustomSlot && anyScheduleSet) {
+                const ti2 = findCommonTimeSlotsForAssignment([...bestP1.assignment, ...s2.assignment], null, null, { minDurationMin: evalBoss.minDurationMin || 60, idealDurationMin: evalBoss.idealDurationMin || 60 });
+                if (!ti2.primary) continue;
+              }
+              let unplayedHit2 = 0;
+              let lastChanceHit2 = 0;
+              const seen2 = new Set();
+              s2.assignment.forEach(a => {
+                if (!a.member.isPug) {
+                  const mid = a.member.baseMemberId || a.member.id;
+                  if (!seen2.has(mid)) {
+                    seen2.add(mid);
+                    if (unplayedMemberIds.has(mid)) unplayedHit2++;
+                    if (lastChanceMemberIds.has(mid)) lastChanceHit2++;
+                  }
+                }
+              });
+              const unplayedBoost2 = lastChanceHit2 * 240 + unplayedHit2 * 120;
+              const rank2 = s2.score + s2.assignment.length * 25 + unplayedBoost2 - computeFutureScarcityPenalty(s2.assignment, futureDemand);
               if (rank2 > bestRank2) {
                 bestRank2 = rank2;
                 best2 = s2;
@@ -3771,6 +3992,27 @@ function finalizeMultiBossPlan(rawScheduled) {
   const usedAutoDays = new Set();
   const fixedZakumDays = new Set();
   const zakumAutoItems = [];
+  const memberDaysMap = new Map();
+
+  const recordMemberDays = (assignments, dayId) => {
+    if (!dayId) return;
+    (assignments || []).forEach(a => {
+      if (!a || !a.member || a.member.isPug) return;
+      const mid = a.member.baseMemberId || a.member.id;
+      if (!memberDaysMap.has(mid)) memberDaysMap.set(mid, new Set());
+      memberDaysMap.get(mid).add(dayId);
+    });
+  };
+  const getMemberConflictDays = (assignments) => {
+    const conflict = new Set();
+    (assignments || []).forEach(a => {
+      if (!a || !a.member || a.member.isPug) return;
+      const mid = a.member.baseMemberId || a.member.id;
+      const dSet = memberDaysMap.get(mid);
+      if (dSet) dSet.forEach(d => conflict.add(d));
+    });
+    return conflict;
+  };
 
   scheduled.forEach(entry => {
     if (entry.slotKey !== 'custom') {
@@ -3780,6 +4022,10 @@ function finalizeMultiBossPlan(rawScheduled) {
         if (entry.boss?.id === 'zakum') {
           fixedZakumDays.add(parsed.dayId);
         }
+        const allAsn = (entry.parties || []).flatMap(p => p.assignment || []);
+        const conflictDays = getMemberConflictDays(allAsn);
+        entry.sameDayMemberConflict = conflictDays.has(parsed.dayId);
+        recordMemberDays(allAsn, parsed.dayId);
       }
     }
   });
@@ -3800,18 +4046,23 @@ function finalizeMultiBossPlan(rawScheduled) {
     zakumAutoItems.forEach(({ itemRef: entry, autoTimeInfo }) => {
       const assigned = zakAssigned.get(entry);
       if (assigned && assigned.chosen) {
+        const allAsn = (entry.parties || []).flatMap(p => p.assignment || []);
+        const conflictDays = getMemberConflictDays(allAsn);
         usedAutoKeys.add(assigned.chosen.key);
         if (assigned.chosen.dayId) usedAutoDays.add(assigned.chosen.dayId);
         entry.resolvedSlotKey = assigned.chosen.key;
         entry.slotLabel = assigned.chosen.label;
         entry.sameDayZakumConflict = Boolean(assigned.isSameDayConflict);
+        entry.sameDayMemberConflict = Boolean(assigned.chosen.dayId && conflictDays.has(assigned.chosen.dayId));
         entry.shortDurationWarning = Boolean(assigned.isShortDuration);
         autoTimeInfo.primary = assigned.chosen;
         autoTimeInfo.primarySlotKey = assigned.chosen.key;
         autoTimeInfo.primaryLabel = assigned.chosen.label;
         autoTimeInfo.shortDurationWarning = Boolean(assigned.isShortDuration);
+        recordMemberDays(allAsn, assigned.chosen.dayId);
       } else {
         entry.noCommonTime = true;
+        entry.isComplete = false;
         entry.resolvedSlotKey = 'custom';
         entry.slotLabel = autoTimeInfo.primaryLabel;
       }
@@ -3833,7 +4084,12 @@ function finalizeMultiBossPlan(rawScheduled) {
   nonZakAutoEntries.sort((a, b) => (a.flexDayCount - b.flexDayCount) || (a.entry.order - b.entry.order));
 
   nonZakAutoEntries.forEach(({ entry, allAsn, durOpts }) => {
-    const autoTimeInfo = findCommonTimeSlotsForAssignment(allAsn, usedAutoKeys, usedAutoDays, durOpts);
+    const conflictDays = getMemberConflictDays(allAsn);
+    const mergedAvoid = new Set([...usedAutoDays, ...conflictDays]);
+    let autoTimeInfo = findCommonTimeSlotsForAssignment(allAsn, usedAutoKeys, mergedAvoid, durOpts);
+    if (autoTimeInfo.primary && conflictDays.has(autoTimeInfo.primary.dayId)) {
+      autoTimeInfo = findCommonTimeSlotsForAssignment(allAsn, usedAutoKeys, conflictDays, durOpts);
+    }
     entry.autoTimeInfo = autoTimeInfo;
     entry.isAutoScheduledTime = true;
     if (autoTimeInfo.primary) {
@@ -3841,9 +4097,12 @@ function finalizeMultiBossPlan(rawScheduled) {
       if (autoTimeInfo.primary.dayId) usedAutoDays.add(autoTimeInfo.primary.dayId);
       entry.resolvedSlotKey = autoTimeInfo.primary.key;
       entry.slotLabel = autoTimeInfo.primary.label;
+      entry.sameDayMemberConflict = conflictDays.has(autoTimeInfo.primary.dayId);
       entry.shortDurationWarning = Boolean(autoTimeInfo.shortDurationWarning);
+      recordMemberDays(allAsn, autoTimeInfo.primary.dayId);
     } else {
       entry.noCommonTime = true;
+      entry.isComplete = false;
       entry.resolvedSlotKey = 'custom';
       entry.slotLabel = autoTimeInfo.primaryLabel;
     }
@@ -3852,12 +4111,138 @@ function finalizeMultiBossPlan(rawScheduled) {
   return scheduled;
 }
 
+function evaluateMultiRunDayConflicts(runEntries) {
+  const entries = (runEntries || []).filter(Boolean);
+  if (entries.length === 0) {
+    return { sameDayConflictCount: 0, memberScheduledDays: new Map() };
+  }
+
+  const ordered = entries
+    .map((e, idx) => ({ ...e, origIdx: idx }))
+    .sort((a, b) => {
+      const af = a.isFixed ? 0 : 1;
+      const bf = b.isFixed ? 0 : 1;
+      if (af !== bf) return af - bf;
+      return (a.candidateDayIds?.length || 0) - (b.candidateDayIds?.length || 0);
+    });
+
+  const memberDayCounts = new Map();
+  const zakumDayCounts = new Map();
+  const chosenDays = new Array(ordered.length).fill(null);
+  let best = {
+    conflicts: Infinity,
+    zakumConflicts: Infinity,
+    prefPenalty: Infinity,
+    chosenDays: null
+  };
+  let nodes = 0;
+  const maxNodes = 128;
+
+  const isBetter = (c, z, p) => {
+    if (c !== best.conflicts) return c < best.conflicts;
+    if (z !== best.zakumConflicts) return z < best.zakumConflicts;
+    return p < best.prefPenalty;
+  };
+
+  const dfs = (depth, conflicts, zakumConflicts, prefPenalty) => {
+    if (best.chosenDays && nodes >= maxNodes) return;
+    if (!isBetter(conflicts, zakumConflicts, prefPenalty)) return;
+
+    if (depth === ordered.length) {
+      best = {
+        conflicts,
+        zakumConflicts,
+        prefPenalty,
+        chosenDays: [...chosenDays]
+      };
+      return;
+    }
+
+    nodes++;
+    const entry = ordered[depth];
+    const dayOpts = entry.candidateDayIds || [];
+    if (dayOpts.length === 0) {
+      chosenDays[depth] = null;
+      dfs(depth + 1, conflicts, zakumConflicts, prefPenalty);
+      return;
+    }
+
+    for (let i = 0; i < dayOpts.length; i++) {
+      const dayId = dayOpts[i];
+      let hasMemberConflict = 0;
+      for (const mid of entry.memberIds) {
+        const dMap = memberDayCounts.get(mid);
+        if (dMap && (dMap.get(dayId) || 0) > 0) {
+          hasMemberConflict = 1;
+          break;
+        }
+      }
+      const hasZakConflict = (entry.bossId === 'zakum' && (zakumDayCounts.get(dayId) || 0) > 0) ? 1 : 0;
+
+      const nextC = conflicts + hasMemberConflict;
+      const nextZ = zakumConflicts + hasZakConflict;
+      const nextP = prefPenalty + i;
+      if (!isBetter(nextC, nextZ, nextP)) continue;
+
+      for (const mid of entry.memberIds) {
+        let dMap = memberDayCounts.get(mid);
+        if (!dMap) {
+          dMap = new Map();
+          memberDayCounts.set(mid, dMap);
+        }
+        dMap.set(dayId, (dMap.get(dayId) || 0) + 1);
+      }
+      if (entry.bossId === 'zakum') {
+        zakumDayCounts.set(dayId, (zakumDayCounts.get(dayId) || 0) + 1);
+      }
+      chosenDays[depth] = dayId;
+
+      dfs(depth + 1, nextC, nextZ, nextP);
+
+      chosenDays[depth] = null;
+      for (const mid of entry.memberIds) {
+        const dMap = memberDayCounts.get(mid);
+        const cnt = (dMap.get(dayId) || 1) - 1;
+        if (cnt <= 0) dMap.delete(dayId);
+        else dMap.set(dayId, cnt);
+      }
+      if (entry.bossId === 'zakum') {
+        const zCnt = (zakumDayCounts.get(dayId) || 1) - 1;
+        if (zCnt <= 0) zakumDayCounts.delete(dayId);
+        else zakumDayCounts.set(dayId, zCnt);
+      }
+
+      if (best.conflicts === 0 && best.zakumConflicts === 0 && best.prefPenalty === 0) {
+        break;
+      }
+    }
+  };
+
+  dfs(0, 0, 0, 0);
+
+  const memberScheduledDays = new Map();
+  if (best.chosenDays) {
+    for (let i = 0; i < ordered.length; i++) {
+      const dayId = best.chosenDays[i];
+      if (!dayId) continue;
+      for (const mid of ordered[i].memberIds) {
+        if (!memberScheduledDays.has(mid)) memberScheduledDays.set(mid, new Set());
+        memberScheduledDays.get(mid).add(dayId);
+      }
+    }
+  }
+
+  return {
+    sameDayConflictCount: best.conflicts === Infinity ? 0 : best.conflicts,
+    memberScheduledDays
+  };
+}
+
 function computeMultiBossPlans(maxPlans = 16) {
   const queue = state.multiBossQueue || [];
   if (queue.length === 0) return [];
 
   const anyScheduleSet = state.members.some(m => DAYS.some(d => getMemberDayRanges(m, d.id).length > 0));
-  const priorityMemberIds = new Set(state.members.filter(m => m.priorityAttend).map(m => m.id));
   const fixedZakumDaysPre = new Set();
   queue.forEach(j => {
     if (j.bossId === 'zakum' && j.slotKey && j.slotKey !== 'custom') {
@@ -3866,14 +4251,19 @@ function computeMultiBossPlans(maxPlans = 16) {
     }
   });
 
-  const beamWidth = queue.length <= 4 ? 18 : 6;
-  const candPerStep = queue.length <= 4 ? 10 : 5;
+  const beamWidth = queue.length <= 4 ? 48 : 12;
+  const candPerStep = queue.length <= 4 ? 12 : 5;
   let beam = [{
     scheduled: [],
     allParties: [],
     mw20NeedParties: [],
-    usedCharPairs: new Set(),
+    usedCharPairs: new Map(),
+    attendedAll: new Set(),
     attendedByBoss: {},
+    memberScheduledDays: new Map(),
+    runDayOptions: [],
+    sameDayConflictCount: 0,
+    priorityCoveredCount: 0,
     zakumAutoEntries: [],
     nonZakTimeBonus: 0,
     tierQualityScore: 0,
@@ -3893,10 +4283,19 @@ function computeMultiBossPlans(maxPlans = 16) {
     const nextBeamMap = new Map();
 
     for (const st of beam) {
-      const availMembers = getSlotAvailableMembersForBoss(job.slotKey, boss, st.usedCharPairs, job.customMemberIds);
+      const availMembers = getSlotAvailableMembersForBoss(job.slotKey, boss, st.usedCharPairs, job.customMemberIds, job);
       const futureDemand = buildMultiBossScarcityMap(queue.slice(idx + 1), st.usedCharPairs);
-      const attendedThisBoss = st.attendedByBoss[job.bossId] || new Set();
-      const pendingPriorityIds = new Set([...priorityMemberIds].filter(id => !attendedThisBoss.has(id)));
+      const pendingPriorityIds = new Set(availMembers.filter(m => m.priorityAttend).map(m => m.id));
+      const futureEligibleIds = new Set();
+      for (const fj of queue.slice(idx + 1)) {
+        const fb = BOSSES.find(b => b.id === fj.bossId);
+        if (!fb) continue;
+        getSlotAvailableMembersForBoss(fj.slotKey, fb, st.usedCharPairs, fj.customMemberIds, fj).forEach(fm => {
+          futureEligibleIds.add(fm.id);
+        });
+      }
+      const unplayedMemberIds = new Set(availMembers.filter(m => !st.attendedAll.has(m.id)).map(m => m.id));
+      const lastChanceMemberIds = new Set([...unplayedMemberIds].filter(id => !futureEligibleIds.has(id)));
 
       let stUsedZakumDays = new Set(fixedZakumDaysPre);
       if (anyScheduleSet && job.slotKey === 'custom' && boss.id === 'zakum' && st.zakumAutoEntries.length > 0) {
@@ -3916,6 +4315,9 @@ function computeMultiBossPlans(maxPlans = 16) {
         jobRules,
         {
           pendingPriorityIds,
+          unplayedMemberIds,
+          lastChanceMemberIds,
+          memberScheduledDays: st.memberScheduledDays,
           hasMoreSameBoss,
           isCustomSlot: job.slotKey === 'custom',
           avoidZakumDays: stUsedZakumDays,
@@ -3925,12 +4327,17 @@ function computeMultiBossPlans(maxPlans = 16) {
       const stepOptions = candidates.length > 0 ? candidates : [{ parties: [], isStrict: false }];
 
       for (const cand of stepOptions) {
-        const nextUsed = new Set(st.usedCharPairs);
+        const nextUsed = cloneUsedCharMap(st.usedCharPairs);
+        const nextAttendedAll = new Set(st.attendedAll);
         const nextAttendedByBoss = {};
         Object.keys(st.attendedByBoss).forEach(bid => {
           nextAttendedByBoss[bid] = new Set(st.attendedByBoss[bid]);
         });
         if (!nextAttendedByBoss[job.bossId]) nextAttendedByBoss[job.bossId] = new Set();
+        const nextMemberScheduledDays = new Map();
+        st.memberScheduledDays.forEach((dSet, mid) => {
+          nextMemberScheduledDays.set(mid, new Set(dSet));
+        });
 
         let candRawScore = 0;
         const candAllAsn = [];
@@ -3940,37 +4347,80 @@ function computeMultiBossPlans(maxPlans = 16) {
             candAllAsn.push(item);
             if (!item.member.isPug) {
               const mid = item.member.baseMemberId || item.member.id;
-              nextUsed.add(`${mid}:${item.classId}`);
+              incrementUsedChar(nextUsed, mid, item.classId);
+              nextAttendedAll.add(mid);
               nextAttendedByBoss[job.bossId].add(mid);
             }
           });
         });
 
-        let priorityAttendBonus = 0;
-        if (priorityMemberIds.size > 0) {
-          Object.values(nextAttendedByBoss).forEach(memberSet => {
-            memberSet.forEach(mid => {
-              if (priorityMemberIds.has(mid)) {
-                priorityAttendBonus += 500;
-              }
-            });
-          });
-        }
+        const candConflictDays = new Set();
+        candAllAsn.forEach(item => {
+          if (!item.member.isPug) {
+            const mid = item.member.baseMemberId || item.member.id;
+            const dSet = nextMemberScheduledDays.get(mid);
+            if (dSet) dSet.forEach(d => candConflictDays.add(d));
+          }
+        });
+
+        const stepPriHitIds = new Set();
+        candAllAsn.forEach(item => {
+          if (!item.member.isPug) {
+            const mid = item.member.baseMemberId || item.member.id;
+            if (pendingPriorityIds.has(mid)) stepPriHitIds.add(mid);
+          }
+        });
+        const nextPriorityCoveredCount = (st.priorityCoveredCount || 0) + stepPriHitIds.size;
+        const priorityAttendBonus = nextPriorityCoveredCount * 800;
 
         const nextZakumAutoEntries = [...st.zakumAutoEntries];
         let nextNonZakTimeBonus = st.nonZakTimeBonus;
         let zakumScheduleBonus = 0;
         let zakumDaySig = '';
 
-        if (anyScheduleSet && job.slotKey === 'custom' && cand.parties.length > 0) {
+        const humanMemberIds = [...new Set(
+          candAllAsn
+            .filter(item => !item.member.isPug)
+            .map(item => item.member.baseMemberId || item.member.id)
+        )];
+        let isFixedRun = false;
+        let candidateDayIds = [];
+
+        if (job.slotKey !== 'custom') {
+          isFixedRun = true;
+          const fixedDayId = parseSlotKey(job.slotKey)?.dayId || null;
+          if (fixedDayId) candidateDayIds = [fixedDayId];
+        } else if (anyScheduleSet && cand.parties.length > 0) {
           const durOpts = { minDurationMin: boss.minDurationMin || 60, idealDurationMin: boss.idealDurationMin || 60 };
           const candAutoInfo = findCommonTimeSlotsForAssignment(candAllAsn, null, null, durOpts);
+          const matchPool = candAutoInfo.qualifiedMatches.length > 0 ? candAutoInfo.qualifiedMatches : candAutoInfo.fullMatches;
+          const seenDays = new Set();
+          matchPool.forEach(m => {
+            if (m && m.dayId && !seenDays.has(m.dayId)) {
+              seenDays.add(m.dayId);
+              candidateDayIds.push(m.dayId);
+            }
+          });
           if (boss.id === 'zakum') {
             nextZakumAutoEntries.push({ itemRef: idx, autoTimeInfo: candAutoInfo });
           } else {
             nextNonZakTimeBonus += candAutoInfo.qualifiedMatches.length > 0 ? 120 : -180;
           }
         }
+
+        const nextRunDayOptions = [
+          ...(st.runDayOptions || []),
+          {
+            isFixed: isFixedRun,
+            bossId: boss.id,
+            memberIds: humanMemberIds,
+            candidateDayIds
+          }
+        ];
+        const dayEval = evaluateMultiRunDayConflicts(nextRunDayOptions);
+        const nextSameDayConflictCount = dayEval.sameDayConflictCount;
+        const resolvedMemberScheduledDays = dayEval.memberScheduledDays;
+        const sameDayPenalty = nextSameDayConflictCount * -900;
 
         if (anyScheduleSet && nextZakumAutoEntries.length > 0) {
           const zakAssigned = assignDistinctZakumAutoTimes(nextZakumAutoEntries, fixedZakumDaysPre);
@@ -4002,17 +4452,19 @@ function computeMultiBossPlans(maxPlans = 16) {
           (sum, item) => sum + getMemberClassPriorityPoints(item.member, item.classId),
           0
         );
-        const bossTierWeight = (boss.minLevel || 1) >= 135 ? 2.0 : 0.2;
-        const stepTierBonus = Math.round(((avgLvl - 140) * 1.2 + prefOrderScore) * bossTierWeight * priorityWeight * 10) / 10;
+        const bossTierWeight = (boss.minLevel || 1) >= 160 ? 4.5 : (boss.minLevel || 1) >= 135 ? 1.5 : 0.2;
+        const stepTierBonus = Math.round(((avgLvl - 140) * 1.5 + prefOrderScore * 0.25) * bossTierWeight * priorityWeight * 10) / 10;
         const nextTierQualityScore = st.tierQualityScore + stepTierBonus;
 
         const missingInfo = analyzeMissingForMultiBoss(cand.parties, boss, jobRules);
         const pugCountInCand = candAllAsn.filter(item => item.member.isPug).length;
+        const dualBoxCountInCand = candAllAsn.filter(item => item.isDualSecondary).length;
         const stepPriorityScore =
           (missingInfo.isComplete ? priorityWeight * 400 : 0) +
           missingInfo.filledCount * (priorityWeight * 25 + 80) -
           missingInfo.missingRoles.length * 40 -
-          pugCountInCand * 120;
+          pugCountInCand * 500 -
+          dualBoxCountInCand * 350;
         const nextPriorityScore = st.priorityScore + stepPriorityScore;
         const nextRawScoreSum = st.rawScoreSum + candRawScore;
         const nextAllParties = [...st.allParties, ...cand.parties];
@@ -4020,7 +4472,8 @@ function computeMultiBossPlans(maxPlans = 16) {
           ? [...st.mw20NeedParties, ...cand.parties]
           : st.mw20NeedParties;
         const mwBonus = getMultiPartyMw20Bonus(nextMw20NeedParties);
-        const totalRank = nextPriorityScore + priorityAttendBonus + zakumScheduleBonus + nextNonZakTimeBonus + nextTierQualityScore + mwBonus + nextRawScoreSum;
+        const coverageBonus = idx === queue.length - 1 ? nextAttendedAll.size * 420 : 0;
+        const totalRank = nextPriorityScore + priorityAttendBonus + coverageBonus + sameDayPenalty + zakumScheduleBonus + nextNonZakTimeBonus + nextTierQualityScore + mwBonus + nextRawScoreSum;
 
         const entryObj = {
           uid: job.uid,
@@ -4032,13 +4485,10 @@ function computeMultiBossPlans(maxPlans = 16) {
           ...missingInfo
         };
 
-        const priCoveredCount = priorityMemberIds.size > 0
-          ? [...priorityMemberIds].filter(id => nextAttendedByBoss[job.bossId].has(id)).length
-          : 0;
         const nextScheduledList = [...st.scheduled, entryObj];
         const stateSig = idx === queue.length - 1
           ? buildMultiBossPlanSig(nextScheduledList)
-          : (Array.from(nextUsed).sort().join('|') + '::' + missingInfo.filledCount + '::' + priCoveredCount + '::' + zakumDaySig);
+          : (serializeUsedCharMap(nextUsed) + '::' + missingInfo.filledCount + '::' + nextAttendedAll.size + '::' + nextSameDayConflictCount + '::' + nextPriorityCoveredCount + '::' + zakumDaySig);
         const prev = nextBeamMap.get(stateSig);
         if (!prev || totalRank > prev.totalRank) {
           nextBeamMap.set(stateSig, {
@@ -4046,7 +4496,12 @@ function computeMultiBossPlans(maxPlans = 16) {
             allParties: nextAllParties,
             mw20NeedParties: nextMw20NeedParties,
             usedCharPairs: nextUsed,
+            attendedAll: nextAttendedAll,
             attendedByBoss: nextAttendedByBoss,
+            memberScheduledDays: resolvedMemberScheduledDays,
+            runDayOptions: nextRunDayOptions,
+            sameDayConflictCount: nextSameDayConflictCount,
+            priorityCoveredCount: nextPriorityCoveredCount,
             zakumAutoEntries: nextZakumAutoEntries,
             nonZakTimeBonus: nextNonZakTimeBonus,
             tierQualityScore: nextTierQualityScore,
@@ -4059,15 +4514,39 @@ function computeMultiBossPlans(maxPlans = 16) {
     }
 
     const keepCount = idx === queue.length - 1 ? 80 : beamWidth;
-    beam = Array.from(nextBeamMap.values())
-      .sort((a, b) => b.totalRank - a.totalRank)
-      .slice(0, keepCount);
+    const allSorted = Array.from(nextBeamMap.values())
+      .sort((a, b) => b.totalRank - a.totalRank);
+    if (idx === queue.length - 1 || allSorted.length <= keepCount) {
+      beam = allSorted.slice(0, keepCount);
+    } else {
+      const picked = [];
+      const pickedSet = new Set();
+      const bucketCounts = new Map();
+      const perBucket = 6;
+      for (const s of allSorted) {
+        const attKey = [...s.attendedAll].sort().join(',');
+        const cnt = bucketCounts.get(attKey) || 0;
+        if (cnt < perBucket) {
+          bucketCounts.set(attKey, cnt + 1);
+          picked.push(s);
+          pickedSet.add(s);
+          if (picked.length >= keepCount) break;
+        }
+      }
+      if (picked.length < keepCount) {
+        for (const s of allSorted) {
+          if (pickedSet.has(s)) continue;
+          picked.push(s);
+          if (picked.length >= keepCount) break;
+        }
+      }
+      beam = picked;
+    }
   }
 
   const rawCandidates = [];
   const seenPlanSigs = new Set();
   let bestFullCount = -1;
-  let bestPriorityCovered = 0;
 
   for (const st of beam) {
     const planSig = buildMultiBossPlanSig(st.scheduled);
@@ -4076,31 +4555,50 @@ function computeMultiBossPlans(maxPlans = 16) {
 
     const fullCount = st.scheduled.filter(r => r.isComplete).length;
     if (bestFullCount < 0) bestFullCount = fullCount;
-    if (fullCount < bestFullCount - 1) continue;
+    if (fullCount < bestFullCount) continue;
 
-    let priorityCoveredCount = 0;
-    if (priorityMemberIds.size > 0 && st.attendedByBoss) {
-      Object.values(st.attendedByBoss).forEach(memberSet => {
-        memberSet.forEach(mid => {
-          if (priorityMemberIds.has(mid)) priorityCoveredCount++;
+    let pugCount = 0;
+    let dualBoxCount = 0;
+    st.scheduled.forEach(r => {
+      (r.parties || []).forEach(p => {
+        (p.assignment || []).forEach(a => {
+          if (a.member && a.member.isPug) pugCount++;
+          if (a.isDualSecondary) dualBoxCount++;
         });
       });
-    }
-    if (priorityCoveredCount > bestPriorityCovered) {
-      bestPriorityCovered = priorityCoveredCount;
-    }
+    });
 
     rawCandidates.push({
       st,
       planSig,
-      priorityCoveredCount,
+      fullCount,
+      pugCount,
+      dualBoxCount,
+      sameDayConflictCount: st.sameDayConflictCount || 0,
+      priorityCoveredCount: st.priorityCoveredCount || 0,
+      uniqueHumanCount: st.attendedAll ? st.attendedAll.size : 0,
       diversityKey: buildMultiBossDiversityKey(st.scheduled)
     });
   }
 
-  const eligibleStates = (priorityMemberIds.size > 0 && bestPriorityCovered > 0)
-    ? rawCandidates.filter(c => c.priorityCoveredCount >= bestPriorityCovered)
-    : rawCandidates;
+  let eligibleStates = rawCandidates;
+  if (eligibleStates.length > 0) {
+    const minConflicts = Math.min(...eligibleStates.map(c => c.sameDayConflictCount));
+    eligibleStates = eligibleStates.filter(c => c.sameDayConflictCount <= minConflicts);
+  }
+  const bestPriorityCovered = eligibleStates.reduce((mx, c) => Math.max(mx, c.priorityCoveredCount), 0);
+  if (bestPriorityCovered > 0) {
+    eligibleStates = eligibleStates.filter(c => c.priorityCoveredCount >= bestPriorityCovered);
+  }
+  const bestUniqueHumanCount = eligibleStates.reduce((mx, c) => Math.max(mx, c.uniqueHumanCount), 0);
+  if (bestUniqueHumanCount > 0) {
+    eligibleStates = eligibleStates.filter(c => c.uniqueHumanCount >= bestUniqueHumanCount);
+  }
+  eligibleStates.sort((a, b) =>
+    (a.pugCount - b.pugCount) ||
+    (a.dualBoxCount - b.dualBoxCount) ||
+    (b.st.totalRank - a.st.totalRank)
+  );
 
   const selectedStates = [];
   const selectedPlanSigs = new Set();
@@ -4257,6 +4755,19 @@ function isJobRulesCustomized(job) {
       return Boolean(job.rules.allowPug) && String(job.rules[k] ?? def[k]) !== String(def[k]);
     }
     return Boolean(job.rules[k]) !== Boolean(def[k]);
+  });
+}
+
+function isJobMemberPrefsCustomized(job) {
+  if (!job || !job.memberPrefs || typeof job.memberPrefs !== 'object') return false;
+  return (state.members || []).some(m => {
+    const p = job.memberPrefs[m.id];
+    if (!p || typeof p !== 'object') return false;
+    const defaultPrefClass = m.mainClass || (m.classes && m.classes[0]) || null;
+    if (p.priorityAttend) return true;
+    if (p.lockedClass) return true;
+    if ((p.preferredClass ?? null) !== defaultPrefClass) return true;
+    return false;
   });
 }
 
@@ -4454,6 +4965,7 @@ function renderMultiBossPanel() {
         const shortName = BOSS_SHORT_MAP[job.bossId] || b?.name || job.bossId;
         const isSelected = activeJob && activeJob.uid === job.uid;
         const customized = isJobRulesCustomized(job);
+        const prefCustomized = isJobMemberPrefsCustomized(job);
         const hasInOptions = job.slotKey === 'custom' || slotOptions.some(o => o.key === job.slotKey);
         const extraOpt = (!hasInOptions && parseSlotKey(job.slotKey))
           ? `<option value="${job.slotKey}" selected>🎯 ${formatSlotKeyLabel(job.slotKey)}</option>`
@@ -4470,11 +4982,12 @@ function renderMultiBossPanel() {
               : 'border-[var(--border)] bg-[var(--background)] hover:border-amber-500/40'
           }">
             <div class="flex items-center justify-between gap-1.5">
-              <div class="flex items-center gap-1.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-1 min-w-0">
                 <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold shrink-0">#${idx + 1}</span>
                 <span class="text-xs font-bold text-[var(--foreground)] truncate">${shortName} 第${runNum}團</span>
                 ${isSelected ? `<span class="px-1.5 py-0.5 rounded bg-amber-500 text-black text-[9px] font-bold shrink-0">設定中</span>` : ''}
                 ${customized ? `<span class="px-1 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 text-[9px] shrink-0">自訂條件</span>` : ''}
+                ${prefCustomized ? `<span class="px-1 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/40 text-[9px] shrink-0" title="此團已調整必上／優先／鎖定上場設定">優先已調整</span>` : ''}
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" data-mb-up="${job.uid}" class="btn-mb-up px-1.5 py-0.5 rounded border border-[var(--border)] text-[10px] hover:border-amber-500/60 disabled:opacity-30" ${idx === 0 ? 'disabled' : ''} title="提高優先順序">↑</button>
@@ -4740,9 +5253,11 @@ function renderMultiBossResults() {
                     const isPug = !!item.member.isPug;
                     const hasMw = !isPug && hasClassMw20(item.member, item.classId);
                     const isPri = !isPug && item.member.priorityAttend;
+                    const charName = !isPug ? getClassName(item.member, item.classId) : '';
+                    const fullTitle = charName ? `${item.member.name} (${charName})` : item.member.name;
                     return `
                       <div class="p-2 rounded border ${isPug ? 'border-fuchsia-400/70 bg-fuchsia-500/10' : 'border-[var(--border)] bg-[var(--card)]'} flex items-center justify-between gap-1.5">
-                        <span class="text-xs font-semibold truncate ${isPug ? 'text-fuchsia-300 font-bold' : 'text-[var(--foreground)]'}" title="${escapeHtml(item.member.name)}">${isPri ? '📌' : ''}${escapeHtml(item.member.name)}</span>
+                        <span class="text-xs font-semibold truncate ${isPug ? 'text-fuchsia-300 font-bold' : 'text-[var(--foreground)]'}" title="${escapeHtml(fullTitle)}">${isPri ? '📌' : ''}${escapeHtml(item.member.name)}${charName ? ` <span class="font-normal text-[11px] text-[var(--muted-foreground)]">(${escapeHtml(charName)})</span>` : ''}</span>
                         <span class="px-2 py-0.5 rounded text-xs border shrink-0 whitespace-nowrap ${item.classObj.badge}">${item.classObj.short}${isPug ? '' : ` Lv.${item.level || getClassLevel(item.member, item.classId)}`}${hasMw ? ' 🍁20' : ''}</span>
                       </div>
                     `;
@@ -5002,6 +5517,8 @@ function renderBossSelector() {
   if (seLabel) {
     seLabel.innerHTML = effectiveBossId === 'horntail'
       ? '必備 <strong>1 箭神 ＋ 1 神射手</strong>（龍王遠征兩隊各分配 1 會心之眼）'
+      : effectiveBossId === 'krexel'
+      ? '必備 <strong>1 位 弓 / 弩手</strong>（樹王限 1 隻眼，不重複排雙眼）'
       : '必備至少 1 位 <strong>弓 / 弩手</strong>（會心之眼）';
   }
   const hbLabel = document.getElementById('labelRequireHB');
@@ -5039,8 +5556,8 @@ function renderBossSelector() {
   const mageLabel = document.getElementById('labelRequireMage');
   if (mageLabel) {
     mageLabel.innerHTML = effectiveBossId === 'krexel'
-      ? '必備至少 2 位 <strong>冰雷 / 火毒</strong>（樹王左右打怪暈怪控場）'
-      : '必備 <strong>冰雷 / 火毒</strong>（困拉需1位、樹王需2位）';
+      ? '必備至少 2 位 <strong>法師（冰雷 / 火毒，最多含 1 主教）</strong>（樹王左右打怪控場）'
+      : '必備 <strong>冰雷 / 火毒</strong>（困拉需1位、樹王需2位且最多含1主教）';
   }
 
   const ruleSource = activeMultiJob
@@ -5151,8 +5668,8 @@ function selectBoss(bid) {
     const mageLabel = document.getElementById('labelRequireMage');
     if (mageLabel) {
       mageLabel.innerHTML = bid === 'krexel'
-        ? '必備至少 2 位 <strong>冰雷 / 火毒</strong>（樹王左右打怪暈怪控場）'
-        : '必備 <strong>冰雷 / 火毒</strong>（困拉需1位、樹王需2位）';
+        ? '必備至少 2 位 <strong>法師（冰雷 / 火毒，最多含 1 主教）</strong>（樹王左右打怪控場）'
+        : '必備 <strong>冰雷 / 火毒</strong>（困拉需1位、樹王需2位且最多含1主教）';
     }
     if (bid === 'horntail') {
       state.partyMode = 'tworuns';
@@ -5305,9 +5822,34 @@ function renderPriorityPanel() {
     return;
   }
 
+  let multiJobHeaderHtml = '';
+  if (activeMultiJob) {
+    const labels = getMultiQueueLabels();
+    const activeMeta = labels.find(l => l.uid === activeMultiJob.uid) || labels[0];
+    const pillsHtml = labels.map(l => {
+      const selected = l.uid === activeMultiJob.uid;
+      const pillJob = (state.multiBossQueue || []).find(j => j.uid === l.uid);
+      const pillPrefChanged = isJobMemberPrefsCustomized(pillJob);
+      return `<button type="button" data-pri-mb-pill="${l.uid}" class="btn-pri-mb-pill px-2 py-1 rounded-md text-[11px] font-bold border transition ${
+        selected
+          ? 'border-amber-500 bg-amber-500 text-black shadow-sm'
+          : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-amber-500/50 hover:text-[var(--foreground)]'
+      }">${l.label}${pillPrefChanged ? `<span class="ml-1 ${selected ? 'text-violet-900' : 'text-violet-300'}" title="此團已調整優先/必上設定">•</span>` : ''}</button>`;
+    }).join('');
+    multiJobHeaderHtml = `
+      <div class="col-span-full p-2.5 rounded-lg bg-[var(--background)] border border-amber-500/30 space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <span class="text-[11px] font-bold text-amber-300">🎯 正在設定「${activeMeta ? activeMeta.label : ''}」優先／必上（各團獨立生效，不影響其他王團）</span>
+        </div>
+        <div class="flex flex-wrap gap-1">${pillsHtml}</div>
+      </div>
+    `;
+  }
+
   const circledNums = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
-  grid.innerHTML = `<div class="col-span-full text-[11px] text-[var(--muted-foreground)]">💡 職業前 <strong>①②③</strong> 代表各職業優先上場順位（可按 <strong>順位 ↑ ↓</strong> 調整先後）；點擊職業可切換 <span class="text-amber-300">★優先</span> / <span class="text-rose-300">🔒鎖定</span>。</div>` + activeMembers.map(m => {
-    const isMust = !!m.priorityAttend;
+  grid.innerHTML = multiJobHeaderHtml + `<div class="col-span-full text-[11px] text-[var(--muted-foreground)]">💡 職業前 <strong>①②③</strong> 代表各職業優先上場順位（可按 <strong>順位 ↑ ↓</strong> 調整先後）；點擊職業可切換 <span class="text-amber-300">★優先</span> / <span class="text-rose-300">🔒鎖定</span>。</div>` + activeMembers.map(m => {
+    const pref = getJobMemberPref(activeMultiJob, m);
+    const isMust = !!pref.priorityAttend;
     const hasMultiClasses = m.classes.length >= 2;
     return `
       <div class="p-2.5 rounded-lg border ${isMust ? 'border-sky-500/60 bg-sky-500/10' : 'border-[var(--border)] bg-[var(--background)]'} space-y-2">
@@ -5320,7 +5862,7 @@ function renderPriorityPanel() {
             isMust
               ? 'bg-sky-500/30 border-sky-400 text-sky-200 font-bold'
               : 'bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-          }" title="超過6人時優先排入第一隊">
+          }" title="優先排入此團正選">
             ${isMust ? '📌 必上正選' : '+ 設為必上'}
           </button>
         </div>
@@ -5334,8 +5876,8 @@ function renderPriorityPanel() {
             const bossEnabled = isClassEnabledForBoss(m, cid, boss);
             const lockEntries = usage.getClassLockEntries(m.id, cid);
             const hasMw = !lockedInOther && bossEnabled && hasClassMw20(m, cid);
-            const isLocked = !lockedInOther && bossEnabled && m.lockedClass === cid;
-            const isPref = !lockedInOther && bossEnabled && !isLocked && m.preferredClass === cid && (!underLevel || !!m.manualPref);
+            const isLocked = !lockedInOther && bossEnabled && pref.lockedClass === cid;
+            const isPref = !lockedInOther && bossEnabled && !isLocked && pref.preferredClass === cid && (!underLevel || !!pref.manualPref);
             const orderBadge = circledNums[cIdx] || `${cIdx + 1}.`;
             let pillStyle = 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]';
             let prefix = '';
@@ -5387,6 +5929,13 @@ function renderPriorityPanel() {
     `;
   }).join('');
 
+  grid.querySelectorAll('.btn-pri-mb-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.selectedMultiJobUid = btn.getAttribute('data-pri-mb-pill');
+      renderAll();
+    });
+  });
+
   grid.querySelectorAll('.btn-class-pri-up').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -5405,11 +5954,16 @@ function renderPriorityPanel() {
     btn.addEventListener('click', () => {
       const mid = btn.getAttribute('data-mid');
       const m = state.members.find(x => x.id === mid);
-      if (m) {
-        m.priorityAttend = !m.priorityAttend;
-        saveMembers(state.members);
+      if (!m) return;
+      if (activeMultiJob) {
+        const cur = getJobMemberPref(activeMultiJob, m);
+        setJobMemberPref(activeMultiJob, m, { priorityAttend: !cur.priorityAttend });
         renderAll();
+        return;
       }
+      m.priorityAttend = !m.priorityAttend;
+      saveMembers(state.members);
+      renderAll();
     });
   });
 
@@ -5420,6 +5974,19 @@ function renderPriorityPanel() {
       const m = state.members.find(x => x.id === mid);
       if (!m || usage.isClassLocked(m.id, cid)) return;
       const underLevel = getClassLevel(m, cid) < getMinLevelForClass(boss, cid);
+      if (activeMultiJob) {
+        const cur = getJobMemberPref(activeMultiJob, m);
+        const isCurrentlyPref = cur.preferredClass === cid && (!underLevel || !!cur.manualPref);
+        if (cur.lockedClass === cid) {
+          setJobMemberPref(activeMultiJob, m, { lockedClass: null, preferredClass: null, manualPref: false });
+        } else if (isCurrentlyPref) {
+          setJobMemberPref(activeMultiJob, m, { lockedClass: cid, manualPref: true });
+        } else {
+          setJobMemberPref(activeMultiJob, m, { preferredClass: cid, manualPref: true, lockedClass: null });
+        }
+        renderAll();
+        return;
+      }
       const isCurrentlyPref = m.preferredClass === cid && (!underLevel || !!m.manualPref);
       if (m.lockedClass === cid) {
         m.lockedClass = null;
@@ -5749,8 +6316,10 @@ function formatDiscordText(title, bossName, slotText, assignment) {
       lines.push(`${idx + 1}. **${item.member.name}** ➔ ${item.classObj.name}`);
     } else {
       const lvl = item.level || getClassLevel(item.member, item.classId);
+      const charName = getClassName(item.member, item.classId);
+      const charNote = charName ? `（${charName}）` : '';
       const mwNote = hasClassMw20(item.member, item.classId) ? ' [🍁楓祝20]' : '';
-      lines.push(`${idx + 1}. **${item.member.name}** ➔ ${item.classObj.name} (Lv.${lvl})${mwNote}`);
+      lines.push(`${idx + 1}. **${item.member.name}**${charNote} ➔ ${item.classObj.name} (Lv.${lvl})${mwNote}`);
     }
   });
   return lines.join('\n');
@@ -5872,9 +6441,11 @@ function renderResults() {
           <div class="grid ${memberGridCols} content-start gap-2 pt-1">
             ${partyObj.assignment.map(item => {
               const hasMw = !item.member.isPug && hasClassMw20(item.member, item.classId);
+              const charName = !item.member.isPug ? getClassName(item.member, item.classId) : '';
+              const fullTitle = charName ? `${item.member.name} (${charName})` : item.member.name;
               return `
                 <div class="p-2 rounded border border-[var(--border)] bg-[var(--card)] flex items-center justify-between gap-1.5">
-                  <span class="text-xs font-semibold truncate ${item.member.isPug ? 'text-fuchsia-300 font-bold' : 'text-[var(--foreground)]'}" title="${escapeHtml(item.member.name)}">${escapeHtml(item.member.name)}</span>
+                  <span class="text-xs font-semibold truncate ${item.member.isPug ? 'text-fuchsia-300 font-bold' : 'text-[var(--foreground)]'}" title="${escapeHtml(fullTitle)}">${escapeHtml(item.member.name)}${charName ? ` <span class="font-normal text-[11px] text-[var(--muted-foreground)]">(${escapeHtml(charName)})</span>` : ''}</span>
                   <span class="px-2 py-0.5 rounded text-xs border shrink-0 whitespace-nowrap ${item.classObj.badge}">${item.classObj.short} Lv.${item.level || getClassLevel(item.member, item.classId)}${hasMw ? ' 🍁20' : ''}</span>
                 </div>
               `;
@@ -6098,9 +6669,11 @@ function renderResults() {
                       const isLocked = !isPug && !item.isDualSecondary && item.member.lockedClass === item.classId;
                       const isPref = !isPug && !item.isDualSecondary && !isLocked && item.member.preferredClass === item.classId;
                       const lvl = item.level || getClassLevel(item.member, item.classId);
+                      const charName = !isPug ? getClassName(item.member, item.classId) : '';
+                      const fullTitle = charName ? `${item.member.name} (${charName})` : item.member.name;
                       return `
                         <div class="px-2.5 py-1.5 rounded border ${isPug ? 'border-fuchsia-400/70 bg-fuchsia-500/10' : isDual ? 'border-cyan-400/70 bg-cyan-500/10' : isLocked ? 'border-rose-400/60 bg-[var(--card)]' : isPref ? 'border-amber-400/60 bg-[var(--card)]' : 'border-[var(--border)] bg-[var(--card)]'} flex items-center justify-between gap-1.5">
-                          <span class="text-xs font-bold ${isPug ? 'text-fuchsia-200' : isDual ? 'text-cyan-200' : 'text-[var(--foreground)]'} truncate" title="${escapeHtml(item.member.name)}">${!isPug && item.member.priorityAttend ? '📌' : ''}${isDual ? '🖥️' : ''}${escapeHtml(item.member.name)}</span>
+                          <span class="text-xs font-bold ${isPug ? 'text-fuchsia-200' : isDual ? 'text-cyan-200' : 'text-[var(--foreground)]'} truncate" title="${escapeHtml(fullTitle)}">${!isPug && item.member.priorityAttend ? '📌' : ''}${isDual ? '🖥️' : ''}${escapeHtml(item.member.name)}${charName ? ` <span class="font-normal text-[11px] opacity-75">(${escapeHtml(charName)})</span>` : ''}</span>
                           <span class="px-1.5 py-0.5 rounded text-xs border shrink-0 whitespace-nowrap ${item.classObj.badge}">${isLocked ? '🔒' : isPref ? '★' : ''}${item.classObj.short}${isPug ? '' : ` <span class="opacity-80">Lv.${lvl}</span>`}${hasMw ? ' 🍁20' : ''}</span>
                         </div>
                       `;
@@ -6532,29 +7105,22 @@ function renderMemberEditor() {
       </div>
 
       <div class="space-y-1.5">
-        <span class="text-xs text-[var(--muted-foreground)]">2. 設定各角色優先順位（可拖曳卡片 ⋮⋮ 或按「順位 ← →」調整 ①②③）、「主要職業 ★」、「楓祝 20 🍁」、「等級 Lv.」與「要打哪些王 ☑」（炎魔 135+、困拉 140+、龍王 160+/劍士拳霸刀賊155+、樹王/蝴蝶王 170+）：</span>
+        <span class="text-xs text-[var(--muted-foreground)]">2. 設定各角色優先順位（可拖曳卡片 ⋮⋮ 或按「順位 ← →」調整 ①②③）、「角色名稱」、「主要職業 ★」、「楓祝 20 🍁」、「等級 Lv.」與「要打哪些王 ☑」（炎魔 135+、困拉 140+、龍王 160+/劍士聖魂拳霸閃雷刀賊法師155+/主教150+、樹王法師/主教150+、蝴蝶王 170+）：</span>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${m.classes.map((cid, cIdx) => {
             const cObj = CLASS_MAP[cid];
             const mainCid = m.mainClass || m.preferredClass || m.classes[0];
             const isMain = mainCid === cid;
             const hasMw = hasClassMw20(m, cid);
+            const maxRuns = getClassMaxRuns(m, cid);
+            const charName = getClassName(m, cid);
             const lvl = getClassLevel(m, cid);
-            const isLowLvlHt = isHorntail155Class(cid);
             const checkedBosses = getClassBosses(m, cid);
             const allBossesChecked = BOSSES.every(b => checkedBosses.includes(b.id));
             const hasMultiClasses = m.classes.length >= 2;
             const circledNums = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
             const orderBadge = circledNums[cIdx] || `${cIdx + 1}.`;
-            const levelTag = lvl >= 170
-              ? '<span class="text-lime-300">✓ 可全王 (含樹王/蝴蝶王/龍王)</span>'
-              : (lvl >= 160 || (isLowLvlHt && lvl >= 155))
-              ? `<span class="text-purple-300">✓ 可龍王/困拉/炎魔${isLowLvlHt && lvl < 160 ? ' (155+)' : ''}</span>`
-              : lvl >= 140
-              ? '<span class="text-emerald-400">✓ 可困拉/炎魔</span>'
-              : lvl >= 135
-              ? '<span class="text-amber-300">✓ 可炎魔 (未滿140)</span>'
-              : '<span class="text-rose-400">未滿135 (僅普拉)</span>';
+            const levelTag = formatClassLevelTagHtml(cid, lvl);
             return `
               <div class="member-class-card p-2.5 rounded-lg border transition ${isMain ? 'border-amber-500/60 bg-amber-500/10' : 'border-[var(--border)] bg-[var(--card)]'} ${hasMultiClasses ? 'cursor-grab active:cursor-grabbing' : ''} space-y-2 overflow-hidden" ${hasMultiClasses ? 'draggable="true"' : ''} data-mid="${m.id}" data-cid="${cid}">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
@@ -6564,6 +7130,13 @@ function renderMemberEditor() {
                     ${hasMultiClasses ? `<span class="inline-flex items-center rounded border border-[var(--border)] bg-[var(--background)] overflow-hidden shrink-0"><span class="px-1.5 py-1 text-[11px] text-[var(--muted-foreground)] border-r border-[var(--border)] select-none" title="調整此角色在排團時的上場順位">順位</span><button type="button" data-mid="${m.id}" data-cid="${cid}" class="btn-editor-class-pri-up px-2 py-1 text-xs font-bold leading-none text-[var(--muted-foreground)] hover:text-amber-300 hover:bg-amber-500/10 disabled:opacity-25" ${cIdx === 0 ? 'disabled' : ''} title="提高上場順位（往前移）">←</button><button type="button" data-mid="${m.id}" data-cid="${cid}" class="btn-editor-class-pri-down px-2 py-1 text-xs font-bold leading-none text-[var(--muted-foreground)] hover:text-amber-300 hover:bg-amber-500/10 disabled:opacity-25 border-l border-[var(--border)]" ${cIdx === m.classes.length - 1 ? 'disabled' : ''} title="降低上場順位（往後移）">→</button></span>` : ''}
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-mid="${m.id}" data-cid="${cid}" aria-pressed="${maxRuns === 2 ? 'true' : 'false'}" class="btn-toggle-max-runs px-2 py-0.5 rounded text-xs border transition whitespace-nowrap shrink-0 ${
+                      maxRuns === 2
+                        ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400 font-bold'
+                        : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+                    }" title="切換此角色每週可出戰場次（1 場或 2 場）">
+                      🎫 ${maxRuns}場
+                    </button>
                     <button type="button" data-mid="${m.id}" data-cid="${cid}" aria-pressed="${hasMw ? 'true' : 'false'}" class="btn-toggle-mw20 px-2 py-0.5 rounded text-xs border transition whitespace-nowrap shrink-0 ${
                       hasMw
                         ? 'bg-amber-500/25 text-amber-200 border-amber-400 font-bold'
@@ -6579,6 +7152,10 @@ function renderMemberEditor() {
                       ${isMain ? '★ 主要職業' : '設為主要'}
                     </button>
                   </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs text-[var(--muted-foreground)] whitespace-nowrap shrink-0">角色名</span>
+                  <input type="text" maxlength="24" data-mid="${m.id}" data-cid="${cid}" value="${escapeHtml(charName)}" placeholder="選填（遊戲 ID）" class="member-class-name-input flex-1 min-w-0 px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] focus:border-amber-400 focus:outline-none text-xs text-[var(--foreground)]" />
                 </div>
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5 shrink-0">
@@ -6702,6 +7279,7 @@ function renderMemberEditor() {
       const mid = btn.getAttribute('data-mid');
       state.members = state.members.filter(x => x.id !== mid);
       state.activeMemberIds = state.activeMemberIds.filter(id => id !== mid);
+      syncMultiBossCustomMemberIds([]);
       saveMembers(state.members);
       renderAll();
     });
@@ -6716,10 +7294,14 @@ function renderMemberEditor() {
       m.classLevels = m.classLevels || {};
       m.classBosses = m.classBosses || {};
       m.classMw20 = m.classMw20 || {};
+      m.classMaxRuns = m.classMaxRuns || {};
+      m.classNames = m.classNames || {};
       if (m.classes.includes(cid)) {
         if (m.classes.length > 1) {
           m.classes = m.classes.filter(x => x !== cid);
           delete m.classMw20[cid];
+          delete m.classMaxRuns[cid];
+          delete m.classNames[cid];
         }
       } else {
         m.classes.push(cid);
@@ -6787,6 +7369,23 @@ function renderMemberEditor() {
         delete m.classMw20[cid];
       } else {
         m.classMw20[cid] = true;
+      }
+      saveMembers(state.members);
+      renderAll();
+    });
+  });
+
+  container.querySelectorAll('.btn-toggle-max-runs').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mid = btn.getAttribute('data-mid');
+      const cid = btn.getAttribute('data-cid');
+      const m = state.members.find(x => x.id === mid);
+      if (!m) return;
+      m.classMaxRuns = m.classMaxRuns || {};
+      if (getClassMaxRuns(m, cid) === 2) {
+        delete m.classMaxRuns[cid];
+      } else {
+        m.classMaxRuns[cid] = 2;
       }
       saveMembers(state.members);
       renderAll();
@@ -6891,16 +7490,7 @@ function renderMemberEditor() {
       saveMembers(state.members);
       const tagEl = container.querySelector(`[data-level-tag="${mid}_${cid}"]`);
       if (tagEl) {
-        const isLowLvlHt = isHorntail155Class(cid);
-        tagEl.innerHTML = val >= 170
-          ? '<span class="text-lime-300">✓ 可全王 (含樹王/蝴蝶王/龍王)</span>'
-          : (val >= 160 || (isLowLvlHt && val >= 155))
-          ? `<span class="text-purple-300">✓ 可龍王/困拉/炎魔${isLowLvlHt && val < 160 ? ' (155+)' : ''}</span>`
-          : val >= 140
-          ? '<span class="text-emerald-400">✓ 可困拉/炎魔</span>'
-          : val >= 135
-          ? '<span class="text-amber-300">✓ 可炎魔 (未滿140)</span>'
-          : '<span class="text-rose-400">未滿135 (僅普拉)</span>';
+        tagEl.innerHTML = formatClassLevelTagHtml(cid, val);
       }
       renderActiveMemberPills();
       renderPriorityPanel();
@@ -6921,6 +7511,28 @@ function renderMemberEditor() {
     });
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) inp.blur();
+    });
+  });
+
+  container.querySelectorAll('.member-class-name-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const mid = inp.getAttribute('data-mid');
+      const cid = inp.getAttribute('data-cid');
+      const m = state.members.find(x => x.id === mid);
+      if (!m) return;
+      m.classNames = m.classNames || {};
+      const val = inp.value.trim();
+      if (val) {
+        m.classNames[cid] = val;
+      } else {
+        delete m.classNames[cid];
+      }
+      saveMembers(state.members);
+    });
+    inp.addEventListener('change', () => {
+      renderActiveMemberPills();
+      renderPriorityPanel();
+      renderResults();
     });
   });
 
@@ -7081,6 +7693,15 @@ document.getElementById('btnPlannerModeMulti')?.addEventListener('click', () => 
 );
 
 document.getElementById('btnApplyDefaultPref').addEventListener('click', () => {
+  if (state.plannerMode === 'multi') {
+    const activeJob = getActiveMultiBossJob();
+    if (activeJob) {
+      activeJob.memberPrefs = {};
+      state.multiBossResults = null;
+      renderAll();
+      return;
+    }
+  }
   state.members.forEach(m => {
     m.lockedClass = null;
     m.manualPref = false;
@@ -7092,6 +7713,18 @@ document.getElementById('btnApplyDefaultPref').addEventListener('click', () => {
 });
 
 document.getElementById('btnClearAllPref').addEventListener('click', () => {
+  if (state.plannerMode === 'multi') {
+    const activeJob = getActiveMultiBossJob();
+    if (activeJob) {
+      activeJob.memberPrefs = {};
+      state.members.forEach(m => {
+        activeJob.memberPrefs[m.id] = { priorityAttend: false, lockedClass: null, preferredClass: null, manualPref: false };
+      });
+      state.multiBossResults = null;
+      renderAll();
+      return;
+    }
+  }
   state.members.forEach(m => {
     m.preferredClass = null;
     m.lockedClass = null;
@@ -7115,35 +7748,6 @@ document.getElementById('presetSlotSelect').addEventListener('change', (e) => {
     }
   }
   applyPreset(e.target.value);
-  renderAll();
-});
-
-document.getElementById('step2RangeStart')?.addEventListener('change', (e) => {
-  const endSel = document.getElementById('step2RangeEnd');
-  const s = Number(e.target.value);
-  if (endSel && Number(endSel.value) <= s) {
-    endSel.value = String(Math.min(1440, s + 60));
-  }
-});
-
-document.getElementById('btnApplyStep2Range')?.addEventListener('click', () => {
-  const daySel = document.getElementById('step2RangeDay');
-  const startSel = document.getElementById('step2RangeStart');
-  const endSel = document.getElementById('step2RangeEnd');
-  if (!daySel || !startSel || !endSel) return;
-  const dayId = daySel.value;
-  const startMin = Number(startSel.value);
-  const endMin = Number(endSel.value);
-  if (!dayId || !Number.isFinite(startMin) || !Number.isFinite(endMin) || endMin <= startMin) return;
-  const slotKey = `${dayId}_r${startMin}_${endMin}`;
-  if (state.plannerMode === 'multi') {
-    const activeJob = getActiveMultiBossJob();
-    if (activeJob) {
-      setMultiQueueItemSlot(activeJob.uid, slotKey);
-      return;
-    }
-  }
-  applyPreset(slotKey);
   renderAll();
 });
 
@@ -7277,6 +7881,8 @@ document.getElementById('btnAddMember').addEventListener('click', () => {
     classLevels: { nl: 140 },
     classBosses: { nl: [...ALL_BOSS_IDS] },
     classMw20: {},
+    classMaxRuns: {},
+    classNames: {},
     preferredClass: 'nl',
     lockedClass: null,
     priorityAttend: false,
@@ -7287,6 +7893,7 @@ document.getElementById('btnAddMember').addEventListener('click', () => {
     }
   });
   state.activeMemberIds.push(newId);
+  syncMultiBossCustomMemberIds([newId]);
   saveMembers(state.members);
   switchTab('members');
   renderAll();
@@ -7319,6 +7926,8 @@ function normalizeImportedMembers(raw) {
     const classLevels = {};
     const classBosses = {};
     const classMw20 = {};
+    const classMaxRuns = {};
+    const classNames = {};
     classes.forEach(cid => {
       const rawLvl = item.classLevels && Number(item.classLevels[cid]);
       classLevels[cid] = (Number.isFinite(rawLvl) && rawLvl >= 1 && rawLvl <= 200) ? Math.round(rawLvl) : 140;
@@ -7329,6 +7938,12 @@ function normalizeImportedMembers(raw) {
       }
       if (item.classMw20 && item.classMw20[cid]) {
         classMw20[cid] = true;
+      }
+      if (item.classMaxRuns && Number(item.classMaxRuns[cid]) === 2) {
+        classMaxRuns[cid] = 2;
+      }
+      if (item.classNames && typeof item.classNames[cid] === 'string' && item.classNames[cid].trim()) {
+        classNames[cid] = item.classNames[cid].trim();
       }
     });
 
@@ -7368,6 +7983,8 @@ function normalizeImportedMembers(raw) {
       classLevels,
       classBosses,
       classMw20,
+      classMaxRuns,
+      classNames,
       preferredClass,
       lockedClass,
       priorityAttend: !!item.priorityAttend,
@@ -7564,29 +8181,55 @@ function applyImportedLockedLineups(importedList, mergeMode) {
   closeIoModal();
 }
 
+function syncMultiBossCustomMemberIds(memberIds = [], { replaceAll = false } = {}) {
+  if (!Array.isArray(state.multiBossQueue)) return;
+  const validIds = new Set(state.members.map(m => m.id));
+  const allIds = state.members.map(m => m.id);
+  state.multiBossQueue.forEach(job => {
+    if (!Array.isArray(job.customMemberIds)) return;
+    if (replaceAll) {
+      job.customMemberIds = [...allIds];
+    } else {
+      const next = job.customMemberIds.filter(id => validIds.has(id));
+      memberIds.forEach(id => {
+        if (validIds.has(id) && !next.includes(id)) next.push(id);
+      });
+      job.customMemberIds = next;
+    }
+  });
+  state.multiBossResults = null;
+}
+
 function applyImportedMembers(importedList, mergeMode) {
   if (mergeMode) {
     const existingMap = new Map(state.members.map(m => [m.id, m]));
+    const touchedIds = [];
     importedList.forEach(m => {
       if (existingMap.has(m.id)) {
         const existingByName = state.members.find(x => x.name === m.name);
         if (existingByName) {
           Object.assign(existingByName, m, { id: existingByName.id });
+          touchedIds.push(existingByName.id);
         } else {
           m.id = `${m.id}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
           state.members.push(m);
+          touchedIds.push(m.id);
         }
       } else {
         const existingByName = state.members.find(x => x.name === m.name);
         if (existingByName) {
           Object.assign(existingByName, m, { id: existingByName.id });
+          touchedIds.push(existingByName.id);
         } else {
           state.members.push(m);
+          touchedIds.push(m.id);
         }
       }
     });
+    syncMultiBossCustomMemberIds(touchedIds);
   } else {
     state.members = importedList;
+    syncMultiBossCustomMemberIds([], { replaceAll: true });
   }
   state.activeMemberIds = state.members.map(m => m.id);
   state.selectedPreset = 'custom';
