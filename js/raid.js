@@ -113,14 +113,14 @@ const BOSSES = [
   {
     id: 'horntail',
     name: '闇黑龍王 (Horntail)',
-    tag: '遠征隊 12 人 (2 隊)｜需 Lv.160+ (劍士/拳霸/閃雷/刀賊/法師155+、主教150+)',
+    tag: '遠征隊 12 人 (2 隊)｜需 Lv.160+ (劍士/拳霸/閃雷/刀賊155+、法師/主教150+)',
     shortTag: '12人遠征｜需 Lv.150+/155+/160+',
     tagClass: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
     idealSize: 12,
     minSize: 6,
     isExpedition12: true,
     minLevel: 160,
-    desc: '最低等級：建議 160+、劍士(含聖魂)/拳霸/閃雷/刀賊/法師 155+、主教 150+。遠征隊編制：12 人拆成 2 隊協同作戰，必備兩火 (每隊各 1 黑騎)、1 箭神、1 神射手、1 拳霸、兩刀賊，每隊至少1刀賊或標賊，並盡量兩隊各配置 1 位 🍁 楓葉祝福 20，外找補齊必要職業後優先劍士、減少敏職（支援「2刀賊配拳霸同隊」或「兩隊各1刀賊」）！',
+    desc: '最低等級：建議 160+、劍士(含聖魂)/拳霸/閃雷/刀賊 155+、法師/主教 150+。遠征隊編制：12 人拆成 2 隊協同作戰，必備兩火 (每隊各 1 黑騎)、1 箭神、1 神射手、1 拳霸、兩刀賊，每隊至少1刀賊或標賊，並盡量兩隊各配置 1 位 🍁 楓葉祝福 20，外找補齊必要職業後優先劍士、減少敏職（支援「2刀賊配拳霸同隊」或「兩隊各1刀賊」）！',
     requireBishop: false,
     requireMage: false,
     requireSE: true,
@@ -1185,11 +1185,11 @@ function getCombinations(arr, k) {
 const TIER160_BOSS_IDS = new Set(['horntail', 'krexel']);
 
 function isTier160Low150Class(cid) {
-  return cid === 'bs';
+  return ['bs', 'il', 'fp', 'fw'].includes(cid);
 }
 
 function isTier160Low155Class(cid) {
-  return ['hero', 'pala', 'dk', 'sm', 'bucc', 'st', 'shad', 'il', 'fp', 'fw'].includes(cid);
+  return ['hero', 'pala', 'dk', 'sm', 'bucc', 'st', 'shad'].includes(cid);
 }
 
 function isHorntail155Class(cid) {
@@ -1202,7 +1202,6 @@ function getMinLevelForClass(bossOrId, cid) {
     ? BOSSES.find(b => b.id === bossOrId)
     : (bossOrId || BOSSES.find(b => b.id === state.selectedBossId));
   if (bObj && TIER160_BOSS_IDS.has(bObj.id)) {
-    if (bObj.id === 'krexel' && ['bs', 'il', 'fp', 'fw'].includes(cid)) return 150;
     if (isTier160Low150Class(cid)) return 150;
     if (isTier160Low155Class(cid)) return 155;
   }
@@ -7105,7 +7104,7 @@ function renderMemberEditor() {
       </div>
 
       <div class="space-y-1.5">
-        <span class="text-xs text-[var(--muted-foreground)]">2. 設定各角色優先順位（可拖曳卡片 ⋮⋮ 或按「順位 ← →」調整 ①②③）、「角色名稱」、「主要職業 ★」、「楓祝 20 🍁」、「等級 Lv.」與「要打哪些王 ☑」（炎魔 135+、困拉 140+、龍王 160+/劍士聖魂拳霸閃雷刀賊法師155+/主教150+、樹王法師/主教150+、蝴蝶王 170+）：</span>
+        <span class="text-xs text-[var(--muted-foreground)]">2. 設定各角色優先順位（可拖曳卡片 ⋮⋮ 或按「順位 ← →」調整 ①②③）、「角色名稱」、「主要職業 ★」、「楓祝 20 🍁」、「等級 Lv.」與「要打哪些王 ☑」（炎魔 135+、困拉 140+、龍王/樹王 160+/劍士聖魂拳霸閃雷刀賊155+/法師主教150+、蝴蝶王 170+）：</span>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${m.classes.map((cid, cIdx) => {
             const cObj = CLASS_MAP[cid];
