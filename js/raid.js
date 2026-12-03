@@ -176,9 +176,27 @@ function getClassMaxRuns(member, cid) {
   return member && !member.isPug && member.classMaxRuns && Number(member.classMaxRuns[cid]) === 2 ? 2 : 1;
 }
 
+function resolveLiveMember(member) {
+  if (!member || member.isPug) return member;
+  const mid = member.baseMemberId || member.id;
+  if (mid && typeof state !== 'undefined' && Array.isArray(state.members)) {
+    const live = state.members.find(m => m.id === mid);
+    if (live) return live;
+  }
+  return member;
+}
+
 function getClassName(member, cid) {
-  if (!member || member.isPug || !member.classNames || typeof member.classNames[cid] !== 'string') return '';
-  return member.classNames[cid].trim();
+  const target = resolveLiveMember(member);
+  if (!target || target.isPug || !target.classNames || typeof target.classNames[cid] !== 'string') return '';
+  return target.classNames[cid].trim();
+}
+
+function getMemberDiscordId(member) {
+  const target = resolveLiveMember(member);
+  if (!target || target.isPug || target.discordId == null) return '';
+  const match = String(target.discordId).match(/\d{5,25}/);
+  return match ? match[0] : '';
 }
 
 function getCharUsedCount(usedStore, memberId, cid) {
@@ -5360,13 +5378,13 @@ function renderMultiBossResults() {
 
   container.innerHTML = `${summaryHtml}${groupsHtml}`;
 
-  const formatOneRunDiscord = (res, idxNum) => {
-    const header = `**【#${res.order} ${res.boss.name}｜${res.slotLabel}｜${res.statusText}】**`;
-    if (res.parties.length === 0) return `${header}\n（目前無可用公會角色，需外找 ${res.targetSize} 人）`;
-    const body = res.parties.map((p, pIdx) =>
-      formatDiscordText(res.parties.length > 1 ? `第${pIdx + 1}隊` : `第${idxNum}團`, res.boss.name, res.slotLabel, p.assignment)
-    ).join('\n');
-    return `${header}\n${body}`;
+  const formatOneRunDiscord = (res) => {
+    const block = formatDiscordBossBlock(res.boss, res.resolvedSlotKey || res.slotKey, res.slotLabel, res.parties, {
+      shortDurationWarning: res.shortDurationWarning,
+      sameDayZakumConflict: res.sameDayZakumConflict,
+      sameDayMemberConflict: res.sameDayMemberConflict
+    });
+    return `${block}\n-# 時間為台灣時間｜要請假或有問題，請告訴管理員`;
   };
 
   container.querySelectorAll('.btn-mb-pug-filter').forEach(btn => {
@@ -5404,8 +5422,7 @@ function renderMultiBossResults() {
       const pIdx = Number(btn.getAttribute('data-plan-idx'));
       const plan = filteredPlans[pIdx] || activePlan;
       const ordered = getDisplayScheduledForPlan(plan);
-      const blocks = ordered.map(({ res }, i) => formatOneRunDiscord(res, i + 1));
-      showCopyModal(`🗂️ **【Artale 多王排團總表｜方案 #${pIdx + 1}】**\n────────────────────────\n\n${blocks.join('\n\n')}`);
+      showCopyModal(formatMultiBossPlanDiscord(plan, ordered));
     });
   });
 
@@ -6303,25 +6320,252 @@ function renderLockedLineupsPanel() {
   });
 }
 
-function formatDiscordText(title, bossName, slotText, assignment) {
+const DISCORD_BOSS_META = {
+  zakum: { icon: '🔥', label: '普通炎魔' },
+  pap: { icon: '⏰', label: '普通拉圖斯' },
+  hpap: { icon: '⏱️', label: '困難拉圖斯' },
+  krexel: { icon: '🌳', label: '普通樹王' },
+  horntail: { icon: '🐉', label: '闇黑龍王' },
+  butterfly: { icon: '🦋', label: '蝴蝶王' }
+};
+
+const DISCORD_CLASS_META = {
+  nl: { icon: '🌟', short: '夜使' },
+  shad: { icon: '🗡️', short: '暗影' },
+  bm: { icon: '🏹', short: '箭神' },
+  mm: { icon: '🎯', short: '神射' },
+  bs: { icon: '✨', short: '主教' },
+  il: { icon: '❄️', short: '冰雷' },
+  fp: { icon: '🔥', short: '火毒' },
+  dk: { icon: '🛡️', short: '黑騎' },
+  hero: { icon: '⚔️', short: '英雄' },
+  pala: { icon: '🛡️', short: '聖騎' },
+  bucc: { icon: '👊', short: '拳霸' },
+  cors: { icon: '🔫', short: '槍神' },
+  sm: { icon: '⚔️', short: '聖魂' },
+  fw: { icon: '🔥', short: '烈焰' },
+  wb: { icon: '🍃', short: '破風' },
+  nw: { icon: '🌙', short: '暗夜' },
+  st: { icon: '⚡', short: '閃雷' }
+};
+
+function getTaiwanArtaleWeekInfo(now = new Date()) {
+  const twMs = now.getTime() + 8 * 3600 * 1000;
+  const twDate = new Date(twMs);
+  const dow = twDate.getUTCDay(); // 0=Sun..6=Sat
+  const offsetFromTue = (dow - 2 + 7) % 7;
+  const tueUtcMs = Date.UTC(twDate.getUTCFullYear(), twDate.getUTCMonth(), twDate.getUTCDate() - offsetFromTue);
+  const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
+  const dayIdByDow = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const byDayId = {};
+  for (let i = 0; i < 7; i++) {
+    const ms = tueUtcMs + i * 86400 * 1000;
+    const d = new Date(ms);
+    const month = d.getUTCMonth() + 1;
+    const date = d.getUTCDate();
+    const mm = String(month).padStart(2, '0');
+    const dd = String(date).padStart(2, '0');
+    const dayChar = dayNames[d.getUTCDay()];
+    const dayId = dayIdByDow[d.getUTCDay()];
+    byDayId[dayId] = {
+      year: d.getUTCFullYear(),
+      month,
+      date,
+      mmdd: `${mm}/${dd}`,
+      md: `${month}/${date}`,
+      dayChar,
+      label: `${mm}/${dd}(${dayChar})`,
+      shortLabel: `${month}/${date}(${dayChar})`
+    };
+  }
+  return {
+    rangeLabel: `${byDayId.tue.md}(二)～${byDayId.mon.md}(一)`,
+    byDayId
+  };
+}
+
+function resolveDiscordSlotDateTime(slotKey, slotLabel, weekInfo) {
+  const info = weekInfo || getTaiwanArtaleWeekInfo();
+  let dayId = null;
+  let startMin = null;
+  let endMin = null;
+
+  const parsed = parseSlotKey(slotKey);
+  if (parsed) {
+    dayId = parsed.dayId;
+    startMin = parsed.startMin;
+    endMin = parsed.endMin;
+  } else if (slotLabel) {
+    const dayMatch = String(slotLabel).match(/週?([一二三四五六日])/);
+    const charToId = { '一': 'mon', '二': 'tue', '三': 'wed', '四': 'thu', '五': 'fri', '六': 'sat', '日': 'sun' };
+    if (dayMatch) dayId = charToId[dayMatch[1]] || null;
+    const timeMatch = String(slotLabel).match(/(\d{1,2}):(\d{2})\s*[-–~]\s*(\d{1,2}):(\d{2})/);
+    if (timeMatch) {
+      startMin = Number(timeMatch[1]) * 60 + Number(timeMatch[2]);
+      endMin = Number(timeMatch[3]) * 60 + Number(timeMatch[4]);
+    }
+  }
+
+  const dayMeta = dayId ? info.byDayId[dayId] : null;
+  if (!dayMeta || startMin === null || endMin === null) {
+    return {
+      dateTimeText: slotLabel || '待定',
+      unixStart: null
+    };
+  }
+  const startText = formatMinutesLabel(startMin);
+  const endText = formatMinutesLabel(endMin);
+  const utcStartMs = Date.UTC(dayMeta.year, dayMeta.month - 1, dayMeta.date, 0, startMin, 0) - 8 * 3600 * 1000;
+  return {
+    dateTimeText: `${dayMeta.label} ${startText}–${endText}`,
+    unixStart: Math.floor(utcStartMs / 1000)
+  };
+}
+
+function formatDiscordBossBlock(boss, slotKey, slotLabel, parties, extra = {}) {
+  const weekInfo = extra.weekInfo || getTaiwanArtaleWeekInfo();
+  const bossMeta = DISCORD_BOSS_META[boss?.id] || { icon: '🎯', label: boss?.name || '突襲王' };
+  const dt = resolveDiscordSlotDateTime(slotKey, slotLabel, weekInfo);
+  const tsText = dt.unixStart ? `（<t:${dt.unixStart}:R>）` : '';
+
   const lines = [
-    `📢 **【Artale 突襲王出團表${title ? `｜${title}` : ''}】**`,
-    `🎯 目標：**${bossName}**`,
-    `🕒 時段：${slotText}`,
-    `📋 陣容配置（${assignment.length}角色）：`
+    `### ${bossMeta.icon} ${bossMeta.label}`,
+    `🕗 **${dt.dateTimeText}**${tsText}`
   ];
-  assignment.forEach((item, idx) => {
-    if (item.member.isPug) {
-      lines.push(`${idx + 1}. **${item.member.name}** ➔ ${item.classObj.name}`);
-    } else {
+
+  const partyList = Array.isArray(parties) ? parties : [];
+  const targetPerParty = boss?.id === 'horntail' ? 6 : (boss?.idealSize || 6);
+
+  partyList.forEach((p, pIdx) => {
+    const asn = p.assignment || [];
+    const guildItems = asn
+      .filter(a => !a.member.isPug)
+      .sort((a, b) => (b.level || getClassLevel(b.member, b.classId)) - (a.level || getClassLevel(a.member, a.classId)));
+    const pugItems = asn.filter(a => a.member.isPug);
+    const partyPrefix = partyList.length > 1 ? `第 ${pIdx + 1} 隊 ` : '';
+    lines.push(`**👥 ${partyPrefix}隊員（${guildItems.length}/${targetPerParty} 人）**`);
+
+    guildItems.forEach(item => {
+      const cMeta = DISCORD_CLASS_META[item.classId] || { icon: '⚔️', short: item.classObj?.short || item.classId };
       const lvl = item.level || getClassLevel(item.member, item.classId);
       const charName = getClassName(item.member, item.classId);
-      const charNote = charName ? `（${charName}）` : '';
-      const mwNote = hasClassMw20(item.member, item.classId) ? ' [🍁楓祝20]' : '';
-      lines.push(`${idx + 1}. **${item.member.name}**${charNote} ➔ ${item.classObj.name} (Lv.${lvl})${mwNote}`);
+      const displayName = charName || item.member.name;
+      const isMain = !item.isDualSecondary && ((item.member.mainClass || item.member.classes?.[0]) === item.classId);
+      const hasMw = hasClassMw20(item.member, item.classId);
+      const badges = `${hasMw ? ' 🍁' : ''}${isMain ? (hasMw ? '★' : ' ★') : ''}${item.isDualSecondary ? ' (雙開)' : ''}`;
+      const did = getMemberDiscordId(item.member);
+      const mention = did
+        ? `　<@${did}>`
+        : (charName && charName !== item.member.name ? `（${item.member.name}）` : '');
+      lines.push(`${cMeta.icon} \`${cMeta.short} Lv.${lvl}\` **${displayName}**${badges}${mention}`);
+    });
+
+    if (pugItems.length > 0) {
+      const pugCounts = new Map();
+      pugItems.forEach(a => {
+        const cname = a.classObj?.name ? a.classObj.name.replace(/\s*\(.*?\)/, '') : (a.classObj?.short || a.classId);
+        pugCounts.set(cname, (pugCounts.get(cname) || 0) + 1);
+      });
+      lines.push('');
+      lines.push(`**📢 需要外找 ${pugItems.length} 人**`);
+      pugCounts.forEach((cnt, cname) => {
+        lines.push(`• ${cname} × ${cnt}`);
+      });
     }
   });
+
+  const warnings = [];
+  const allAsn = partyList.flatMap(p => p.assignment || []);
+  if (boss?.id === 'zakum') {
+    const singleTargetCount = allAsn.filter(a => a.classObj && !a.classObj.hasAoe).length;
+    if (singleTargetCount >= 4) {
+      warnings.push('單體職業太多（4 位以上），炎魔建議多帶多體');
+    }
+  }
+  if (extra.shortDurationWarning) warnings.push('共同時段偏短，請留意通關時間');
+  if (extra.sameDayZakumConflict) warnings.push('與其他炎魔場次排在同一天');
+  if (extra.sameDayMemberConflict) warnings.push('部分成員當日已排其他王團');
+
+  if (warnings.length > 0) {
+    lines.push('');
+    lines.push('**⚠️ 請注意**');
+    warnings.forEach(w => lines.push(`• ${w}`));
+  }
+
   return lines.join('\n');
+}
+
+function formatMultiBossPlanDiscord(plan, orderedEntries) {
+  const weekInfo = getTaiwanArtaleWeekInfo();
+  const list = orderedEntries || (plan.scheduled || []).map((res, idx) => ({ res, origIdx: idx }));
+  const completedRuns = list.filter(({ res }) => (res.parties || []).length > 0);
+  const failedRuns = list.filter(({ res }) => (res.parties || []).length === 0);
+
+  const mentionIds = [];
+  const seenMention = new Set();
+  const humanIds = new Set();
+  completedRuns.forEach(({ res }) => {
+    (res.parties || []).forEach(p => {
+      (p.assignment || []).forEach(a => {
+        if (a.member.isPug) return;
+        const mid = a.member.baseMemberId || a.member.id;
+        humanIds.add(mid);
+        const did = getMemberDiscordId(a.member);
+        if (did && !seenMention.has(did)) {
+          seenMention.add(did);
+          mentionIds.push(did);
+        }
+      });
+    });
+  });
+
+  const headerLines = ['📢 **本週組隊排程出爐！**'];
+  if (mentionIds.length > 0) {
+    headerLines.push(mentionIds.map(id => `<@${id}>`).join(' '));
+  }
+  headerLines.push(`### 📅 本週組隊｜${weekInfo.rangeLabel}`);
+  headerLines.push(`共 **${completedRuns.length}** 場・**${humanIds.size}** 位成員參加`);
+  headerLines.push('');
+
+  completedRuns.forEach(({ res }) => {
+    const bossMeta = DISCORD_BOSS_META[res.boss?.id] || { icon: '🎯', label: res.boss?.name || '突襲王' };
+    const dt = resolveDiscordSlotDateTime(res.resolvedSlotKey || res.slotKey, res.slotLabel, weekInfo);
+    const allAsn = (res.parties || []).flatMap(p => p.assignment || []);
+    const guildCount = allAsn.filter(a => !a.member.isPug).length;
+    const pugCount = allAsn.filter(a => a.member.isPug).length;
+    const countText = pugCount > 0 ? `${guildCount} 人・外找 ${pugCount}` : `${guildCount} 人`;
+    headerLines.push(`\`${dt.dateTimeText}\` ${bossMeta.icon} **${bossMeta.label}**　${countText}`);
+  });
+  headerLines.push('-# 時間為台灣時間｜要請假或有問題，請告訴管理員');
+
+  const blocks = [headerLines.join('\n')];
+  completedRuns.forEach(({ res }) => {
+    blocks.push(formatDiscordBossBlock(res.boss, res.resolvedSlotKey || res.slotKey, res.slotLabel, res.parties, {
+      weekInfo,
+      shortDurationWarning: res.shortDurationWarning,
+      sameDayZakumConflict: res.sameDayZakumConflict,
+      sameDayMemberConflict: res.sameDayMemberConflict
+    }));
+  });
+
+  if (failedRuns.length > 0) {
+    const failLines = ['### ❌ 本週無法成團'];
+    failedRuns.forEach(({ res }) => {
+      const bossMeta = DISCORD_BOSS_META[res.boss?.id] || { icon: '🎯', label: res.boss?.name || '突襲王' };
+      failLines.push(`**${bossMeta.icon} ${bossMeta.label}**`);
+      failLines.push(`${res.slotLabel || '尚無共同時段'}：人數或必要職業不足（需 ${res.targetSize || 6} 人）`);
+    });
+    blocks.push(failLines.join('\n'));
+  }
+
+  return blocks.join('\n');
+}
+
+function formatDiscordText(title, bossName, slotText, assignment, extra = {}) {
+  const boss = extra.boss || BOSSES.find(b => b.name === bossName) || { id: '', name: bossName, idealSize: assignment.length };
+  const weekInfo = getTaiwanArtaleWeekInfo();
+  const block = formatDiscordBossBlock(boss, extra.slotKey || '', slotText, [{ assignment }], { ...extra, weekInfo });
+  return `${block}\n-# 時間為台灣時間｜要請假或有問題，請告訴管理員`;
 }
 
 function showCopyModal(text) {
@@ -7077,8 +7321,9 @@ function renderMemberEditor() {
   container.innerHTML = state.members.map((m) => `
     <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 flex-1">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
           <input type="text" data-mid="${m.id}" value="${escapeHtml(m.name)}" aria-label="團員名稱" class="member-name-input px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-sm font-bold text-[var(--foreground)] w-32" />
+          <input type="text" data-mid="${m.id}" value="${escapeHtml(getMemberDiscordId(m))}" placeholder="Discord ID (選填)" aria-label="Discord ID" class="member-discord-id-input px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] w-36" title="填入數字 Discord ID（或貼上 <@ID>），複製名單時會自動 @提及" />
           <label class="flex items-center gap-1 text-xs text-[var(--muted-foreground)] cursor-pointer">
             <input type="checkbox" data-mid="${m.id}" class="member-occasional-toggle accent-amber-500" ${m.occasional ? 'checked' : ''} />
             <span>偶爾出席</span>
@@ -7259,6 +7504,22 @@ function renderMemberEditor() {
         saveMembers(state.members);
         renderAll();
       }
+    });
+  });
+
+  container.querySelectorAll('.member-discord-id-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const m = state.members.find(x => x.id === inp.getAttribute('data-mid'));
+      if (!m) return;
+      const cleaned = getMemberDiscordId({ discordId: inp.value });
+      if (cleaned) m.discordId = cleaned;
+      else delete m.discordId;
+      saveMembers(state.members);
+    });
+    inp.addEventListener('change', () => {
+      const m = state.members.find(x => x.id === inp.getAttribute('data-mid'));
+      if (m) inp.value = getMemberDiscordId(m);
+      renderResults();
     });
   });
 
@@ -7882,6 +8143,7 @@ document.getElementById('btnAddMember').addEventListener('click', () => {
     classMw20: {},
     classMaxRuns: {},
     classNames: {},
+    discordId: '',
     preferredClass: 'nl',
     lockedClass: null,
     priorityAttend: false,
@@ -7987,6 +8249,7 @@ function normalizeImportedMembers(raw) {
       preferredClass,
       lockedClass,
       priorityAttend: !!item.priorityAttend,
+      discordId: getMemberDiscordId({ discordId: item.discordId }),
       note: typeof item.note === 'string' ? item.note : '',
       occasional: !!item.occasional,
       slots
