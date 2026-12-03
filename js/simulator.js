@@ -611,7 +611,7 @@ function buildCardLevelPanel(skill) {
   const statMap = new Map();
   for (let lv = 1; lv <= maxLv; lv++) {
     const eff = skill.levels[lv] && skill.levels[lv].effect ? String(skill.levels[lv].effect) : '';
-    const items = eff.split(/[、,]/).map(x => x.trim()).filter(Boolean);
+    const items = eff.split(/[、,]|\s*[，;；]\s*(?=[^:：，、,;；]+[:：])/).map(x => x.trim()).filter(Boolean);
     for (const item of items) {
       const m = item.match(/^([^:：]+)\s*[:：]\s*(.+)$/);
       const label = m ? m[1].trim() : '效果';

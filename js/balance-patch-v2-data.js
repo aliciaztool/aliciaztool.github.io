@@ -38687,7 +38687,7 @@ function getMergedProfessionsData(versionMode) {
               }
               // 保留 V1 未變動的基礎欄位（消耗MP / 持續時間 / 熟練度 / 冷卻時間）
               if (meta.faction !== 'cygnus' && s.levels[lv] && s.levels[lv].effect && parts.length > 0) {
-                const oldItems = String(s.levels[lv].effect).split(/[、,]/).map(x => x.trim()).filter(Boolean);
+                const oldItems = String(s.levels[lv].effect).split(/[、,]|\s*[，;；]\s*(?=[^:：，、,;；]+[:：])/).map(x => x.trim()).filter(Boolean);
                 const preserved = [];
                 for (const item of oldItems) {
                   const key = item.split(/[:：]/)[0].trim();

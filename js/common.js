@@ -69,7 +69,7 @@ function initBackToTop(onScroll) {
   updateVisibility();
 }
 
-const APP_VERSION = 'v2.1.4';
+const APP_VERSION = 'v2.1.5';
 
 function initVersionBadge() {
   if (typeof document === 'undefined' || !document.body) return;
