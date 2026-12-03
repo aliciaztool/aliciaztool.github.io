@@ -23,9 +23,12 @@ function loadLocalSummaries() {
       const last = JSON.parse(lastRaw);
       const meta = PROFESSION_META.find(m => m.slug === last.slug);
       if (meta) {
-        const verText = last.version === 'v1' ? 'V1 舊版' : 'V2 改版後';
+        const isCygnus = meta.faction === 'cygnus';
+        const verText = isCygnus ? '皇家騎士團' : (last.version === 'v1' ? 'V1 舊版' : 'V2 改版後');
         simSummaryEl.innerHTML = `<span class="text-emerald-300 font-semibold">上次模擬紀錄：</span><strong>${escapeHtml(meta.profKey)}</strong>（${escapeHtml(verText)}），共收錄 17 職業 266 項官方技能與平衡資料、161 組逐級對照。`;
-        btnContinueSim.href = `simulator.html?prof=${encodeURIComponent(meta.slug)}&ver=${encodeURIComponent(last.version || 'v2')}`;
+        btnContinueSim.href = isCygnus
+          ? `simulator.html?prof=${encodeURIComponent(meta.slug)}`
+          : `simulator.html?prof=${encodeURIComponent(meta.slug)}&ver=${encodeURIComponent(last.version || 'v2')}`;
         btnContinueSim.textContent = `繼續模擬：${meta.shortName} →`;
       }
     }

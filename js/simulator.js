@@ -11,7 +11,7 @@ const state = {
   slug: 'hero',
   version: 'v2', // 'v2' | 'v1'
   view: 'sim', // 'sim' | 'patch'
-  showDeleted: true,
+  showDeleted: false,
   level: 200,
   skillLevels: {}, // { [skillId]: number }
   expandedDescSkills: new Set(),
@@ -35,6 +35,11 @@ function showToast(msg) {
 
 function getMetaBySlug(slug) {
   return PROFESSION_META.find(m => m.slug === slug) || PROFESSION_META[0];
+}
+
+function isCygnusProfession(metaOrSlug) {
+  const meta = typeof metaOrSlug === 'string' ? getMetaBySlug(metaOrSlug) : metaOrSlug;
+  return Boolean(meta && meta.faction === 'cygnus');
 }
 
 function resolveMetaFromParam(param) {
@@ -172,7 +177,11 @@ function syncUrlParams() {
   try {
     const url = new URL(window.location.href);
     url.searchParams.set('prof', state.slug);
-    url.searchParams.set('ver', state.version);
+    if (isCygnusProfession(state.slug)) {
+      url.searchParams.delete('ver');
+    } else {
+      url.searchParams.set('ver', state.version);
+    }
     if (state.view === 'patch') {
       url.searchParams.set('view', 'patch');
     } else {
@@ -313,10 +322,17 @@ function renderSimulatorView() {
   emblemEl.style.setProperty('--job-color', meta.color || profData.themeColor || '#d98a1f');
   emblemEl.onerror = () => { emblemEl.src = FALLBACK_ICON_SVG; };
 
+  const isCygnus = isCygnusProfession(meta);
+  document.getElementById('versionToggleGroup')?.classList.toggle('hidden', isCygnus);
+  document.getElementById('toggleShowDeletedWrap')?.classList.toggle('hidden', isCygnus);
+
   const verBadge = document.getElementById('currentVersionBadge');
   const btnV2 = document.getElementById('btnVerV2');
   const btnV1 = document.getElementById('btnVerV1');
-  if (state.version === 'v2') {
+  if (isCygnus) {
+    verBadge.textContent = '👑 皇家騎士團';
+    verBadge.className = 'px-2 py-0.5 rounded text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/40';
+  } else if (state.version === 'v2') {
     verBadge.textContent = '⚡ V2 平衡改版後（最新技能樹）';
     verBadge.className = 'px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
     btnV2.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/25 text-emerald-200 border border-emerald-500/40 transition';
@@ -361,6 +377,9 @@ function renderSimulatorView() {
   } else {
     buildSelect.innerHTML = '<option value="">— 選擇已儲存的配點（' + builds.length + '）—</option>' +
       builds.map(b => {
+        if (isCygnus) {
+          return `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}（Lv.${escapeHtml(b.level || 200)}）</option>`;
+        }
         const verBadge = b.version === 'v1' ? 'V1' : 'V2';
         return `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}（Lv.${escapeHtml(b.level || 200)}・${verBadge}）</option>`;
       }).join('');
@@ -580,18 +599,13 @@ function getChipClass(tag) {
   return 'bg-slate-700/60 text-slate-200 border-slate-600';
 }
 
-function renderPanelWidget(panel, panelKey) {
+const panelRegistry = new Map();
+
+function renderPanelStatRowsHtml(panel, selectedLv) {
   const from = panel.from || 1;
   const to = panel.to || 20;
-  const selectedLv = state.panelSelectedLevels[panelKey] || Math.min(to, Math.max(from, panel.to || to));
   const idx = Math.max(0, Math.min((to - from), selectedLv - from));
-
-  const quickButtons = (panel.quick || [from, to]).map(lv => {
-    const active = lv === selectedLv;
-    return `<button type="button" data-panel-key="${escapeHtml(panelKey)}" data-panel-lv="${lv}" class="px-2 py-0.5 rounded text-[11px] font-semibold border transition ${active ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">Lv.${lv}</button>`;
-  }).join('');
-
-  const rowsHtml = (panel.stats || []).map(st => {
+  return (panel.stats || []).map(st => {
     const bef = st.beforeText && st.beforeText[idx] !== undefined ? st.beforeText[idx] : (st.beforeRange || '-');
     const aft = st.afterText && st.afterText[idx] !== undefined ? st.afterText[idx] : (st.afterRange || '-');
     const isSame = bef === aft;
@@ -603,6 +617,51 @@ function renderPanelWidget(panel, panelKey) {
       </tr>
     `;
   }).join('');
+}
+
+function updatePanelWidgetInPlace(panelKey, selectedLv) {
+  const panel = panelRegistry.get(panelKey);
+  if (!panel) return false;
+  const widgets = Array.from(document.querySelectorAll('[data-panel-widget]'))
+    .filter(el => el.dataset.panelWidget === panelKey);
+  if (widgets.length === 0) return false;
+
+  const activeCls = 'px-2 py-0.5 rounded text-[11px] font-semibold border transition bg-amber-500 text-slate-950 border-amber-400';
+  const inactiveCls = 'px-2 py-0.5 rounded text-[11px] font-semibold border transition bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]';
+  const rowsHtml = renderPanelStatRowsHtml(panel, selectedLv);
+
+  for (const widget of widgets) {
+    const curLvEl = widget.querySelector('[data-panel-current-lv]');
+    if (curLvEl) curLvEl.textContent = `目前檢視：Lv.${selectedLv}`;
+
+    const tbody = widget.querySelector('[data-panel-tbody]');
+    if (tbody) tbody.innerHTML = rowsHtml;
+
+    const slider = widget.querySelector('[data-panel-slider]');
+    if (slider && slider.value !== String(selectedLv)) {
+      slider.value = String(selectedLv);
+    }
+
+    widget.querySelectorAll('[data-panel-key][data-panel-lv]').forEach(btn => {
+      const btnLv = parseInt(btn.dataset.panelLv, 10);
+      btn.className = btnLv === selectedLv ? activeCls : inactiveCls;
+    });
+  }
+  return true;
+}
+
+function renderPanelWidget(panel, panelKey) {
+  panelRegistry.set(panelKey, panel);
+  const from = panel.from || 1;
+  const to = panel.to || 20;
+  const selectedLv = state.panelSelectedLevels[panelKey] || Math.min(to, Math.max(from, panel.to || to));
+
+  const quickButtons = (panel.quick || [from, to]).map(lv => {
+    const active = lv === selectedLv;
+    return `<button type="button" data-panel-key="${escapeHtml(panelKey)}" data-panel-lv="${lv}" class="px-2 py-0.5 rounded text-[11px] font-semibold border transition ${active ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">Lv.${lv}</button>`;
+  }).join('');
+
+  const rowsHtml = renderPanelStatRowsHtml(panel, selectedLv);
 
   // Full comparison table inside collapsible details
   const allLevelsRows = [];
@@ -617,12 +676,12 @@ function renderPanelWidget(panel, panelKey) {
   }
 
   return `
-    <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-2.5">
+    <div data-panel-widget="${escapeHtml(panelKey)}" class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="text-xs font-bold text-amber-300">${escapeHtml(panel.title || '各等級數值')}</div>
         <div class="flex flex-wrap items-center gap-1.5">
           ${quickButtons}
-          <span class="px-2 py-0.5 rounded bg-slate-800 text-xs font-bold text-amber-200 border border-slate-700 tabular-nums">目前檢視：Lv.${selectedLv}</span>
+          <span data-panel-current-lv class="px-2 py-0.5 rounded bg-slate-800 text-xs font-bold text-amber-200 border border-slate-700 tabular-nums">目前檢視：Lv.${selectedLv}</span>
         </div>
       </div>
       <input type="range" min="${from}" max="${to}" value="${selectedLv}" data-panel-slider="${escapeHtml(panelKey)}" aria-label="${escapeHtml(panel.title || '等級')}滑桿" class="w-full cursor-pointer accent-amber-500" />
@@ -635,7 +694,7 @@ function renderPanelWidget(panel, panelKey) {
               <th scope="col" class="py-1 px-2.5">調整後</th>
             </tr>
           </thead>
-          <tbody>${rowsHtml}</tbody>
+          <tbody data-panel-tbody>${rowsHtml}</tbody>
         </table>
       </div>
       <details class="text-xs">
@@ -873,6 +932,9 @@ function refreshViewTabsAndRender() {
 
 function selectProfession(newSlug, loadStorage = true) {
   state.slug = newSlug;
+  if (isCygnusProfession(newSlug)) {
+    state.version = 'v2';
+  }
   state.expandedDescSkills.clear();
   state.activeBuildGuide = null;
   const buildSelect = document.getElementById('recommendedBuildSelect');
@@ -969,7 +1031,9 @@ function resolveSkillLevelsForProf(profData, rawSkills, versionMode) {
 function applyBuildObject(build) {
   const targetMeta = resolveMetaFromParam(build.slug || build.profKey) || getMetaBySlug(state.slug);
   state.slug = targetMeta.slug;
-  if (build.version === 'v1' || build.version === 'v2') {
+  if (isCygnusProfession(targetMeta)) {
+    state.version = 'v2';
+  } else if (build.version === 'v1' || build.version === 'v2') {
     state.version = build.version;
   }
   const profData = getCurrentProfData();
@@ -1016,7 +1080,10 @@ function openSaveBuildDialog() {
     ? getSavedBuildsForSlug(meta.slug).find(b => b.id === buildSelect.value)
     : null;
 
-  nameInput.value = existing ? existing.name : `${meta.shortName} Lv.${state.level} (${verLabel})`;
+  const defaultName = isCygnusProfession(meta)
+    ? `${meta.shortName} Lv.${state.level}`
+    : `${meta.shortName} Lv.${state.level} (${verLabel})`;
+  nameInput.value = existing ? existing.name : defaultName;
   noteInput.value = existing ? (existing.note || '') : '';
   document.getElementById('saveBuildDialog').showModal();
   nameInput.focus();
@@ -1337,6 +1404,9 @@ function initFromUrlOrStorage() {
   } else if (loadedLast && (loadedLast.version === 'v1' || loadedLast.version === 'v2')) {
     state.version = loadedLast.version;
   }
+  if (isCygnusProfession(state.slug)) {
+    state.version = 'v2';
+  }
 
   const paramView = params.get('view');
   if (paramView === 'patch' || paramView === 'sim') {
@@ -1446,11 +1516,15 @@ document.addEventListener('click', (e) => {
 
   const panelBtn = e.target.closest('[data-panel-key]');
   if (panelBtn) {
-    state.panelSelectedLevels[panelBtn.dataset.panelKey] = parseInt(panelBtn.dataset.panelLv, 10);
-    if (document.getElementById('v2DetailDialog').open && activeModalSkillId) {
-      openV2SkillModal(activeModalSkillId);
-    } else {
-      renderPatchOverviewView();
+    const panelKey = panelBtn.dataset.panelKey;
+    const lv = parseInt(panelBtn.dataset.panelLv, 10);
+    state.panelSelectedLevels[panelKey] = lv;
+    if (!updatePanelWidgetInPlace(panelKey, lv)) {
+      if (document.getElementById('v2DetailDialog').open && activeModalSkillId) {
+        openV2SkillModal(activeModalSkillId);
+      } else {
+        renderPatchOverviewView();
+      }
     }
   }
 });
@@ -1468,11 +1542,15 @@ document.addEventListener('input', (e) => {
     return;
   }
   if (e.target.dataset && e.target.dataset.panelSlider) {
-    state.panelSelectedLevels[e.target.dataset.panelSlider] = parseInt(e.target.value, 10);
-    if (document.getElementById('v2DetailDialog').open && activeModalSkillId) {
-      openV2SkillModal(activeModalSkillId);
-    } else {
-      renderPatchOverviewView();
+    const panelKey = e.target.dataset.panelSlider;
+    const lv = parseInt(e.target.value, 10);
+    state.panelSelectedLevels[panelKey] = lv;
+    if (!updatePanelWidgetInPlace(panelKey, lv)) {
+      if (document.getElementById('v2DetailDialog').open && activeModalSkillId) {
+        openV2SkillModal(activeModalSkillId);
+      } else {
+        renderPatchOverviewView();
+      }
     }
   }
 });
@@ -1552,7 +1630,7 @@ document.getElementById('viewTabPatch').addEventListener('click', () => {
 });
 
 document.getElementById('btnVerV2').addEventListener('click', () => {
-  if (state.version === 'v2') return;
+  if (isCygnusProfession(state.slug) || state.version === 'v2') return;
   state.version = 'v2';
   loadBuildFromStorage();
   syncUrlParams();
@@ -1560,7 +1638,7 @@ document.getElementById('btnVerV2').addEventListener('click', () => {
 });
 
 document.getElementById('btnVerV1').addEventListener('click', () => {
-  if (state.version === 'v1') return;
+  if (isCygnusProfession(state.slug) || state.version === 'v1') return;
   state.version = 'v1';
   loadBuildFromStorage();
   syncUrlParams();
@@ -1615,7 +1693,11 @@ document.getElementById('btnImportSaveToList').addEventListener('click', () => h
 document.getElementById('btnShareBuild').addEventListener('click', async () => {
   const url = new URL(window.location.href);
   url.searchParams.set('prof', state.slug);
-  url.searchParams.set('ver', state.version);
+  if (isCygnusProfession(state.slug)) {
+    url.searchParams.delete('ver');
+  } else {
+    url.searchParams.set('ver', state.version);
+  }
   url.searchParams.set('lvl', String(state.level));
   const skillsParam = Object.entries(state.skillLevels)
     .filter(([, lv]) => lv > 0)
@@ -1709,7 +1791,9 @@ function buildSummaryData(profData, meta) {
   });
 
   return {
-    versionLabel: state.version === 'v2' ? '2026.11.24 正式版 (V2)' : 'V1 舊版',
+    versionLabel: isCygnusProfession(meta)
+      ? '皇家騎士團'
+      : (state.version === 'v2' ? '2026.11.24 正式版 (V2)' : 'V1 舊版'),
     profName: meta.shortName,
     level: state.level,
     spentSp,
@@ -2012,7 +2096,9 @@ async function handleSummaryImageAction(mode) {
       const url = URL.createObjectURL(res.blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `配點總表_${data.profName}_Lv${data.level}_${state.version.toUpperCase()}.png`;
+      a.download = isCygnusProfession(state.slug)
+        ? `配點總表_${data.profName}_Lv${data.level}.png`
+        : `配點總表_${data.profName}_Lv${data.level}_${state.version.toUpperCase()}.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
