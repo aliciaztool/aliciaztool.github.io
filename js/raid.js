@@ -7588,6 +7588,14 @@ function buildTimeSelectOptions(fromMin, toMin, defaultMin, stepMin = 15) {
   return opts.join('');
 }
 
+const DAY_HOUR_SLOTS = Array.from({ length: 24 }, (_, i) => 8 + i);
+const openMemberDayDetails = new Set();
+
+function formatHourChipLabel(h) {
+  if (h >= 24) return `隔${String(h - 24).padStart(2, '0')}:00`;
+  return `${String(h).padStart(2, '0')}:00`;
+}
+
 function renderMemberEditor() {
   document.getElementById('memberCountBadge').textContent = state.members.length;
   const container = document.getElementById('memberEditorList');
@@ -7729,7 +7737,7 @@ function renderMemberEditor() {
       </div>
 
       <div class="space-y-2">
-        <span class="block text-xs text-[var(--muted-foreground)]">可出團時間區段（可選時:分並設定多段區間，相鄰區段會自動合併）：</span>
+        <span class="block text-xs text-[var(--muted-foreground)]">可出團時段（點各星期展開以小時勾選，相鄰時段會自動合併；支援 08:00～隔日08:00）：</span>
         <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
           <select data-mid="${m.id}" aria-label="批次套用星期" class="member-batch-days px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--foreground)] focus:outline-none">
             <option value="weekdays">平日 (一～五)</option>
@@ -7737,11 +7745,11 @@ function renderMemberEditor() {
             <option value="all">全週 (一～日)</option>
           </select>
           <select data-mid="${m.id}" aria-label="批次開始時間" class="member-batch-start px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--foreground)] focus:outline-none">
-            ${buildTimeSelectOptions(DAY_SELECT_START_MIN, DAY_SELECT_END_MIN - 15, 1200, 15)}
+            ${buildTimeSelectOptions(DAY_SELECT_START_MIN, DAY_SELECT_END_MIN - 60, 1200, 60)}
           </select>
           <span class="text-xs text-[var(--muted-foreground)]">~</span>
           <select data-mid="${m.id}" aria-label="批次結束時間" class="member-batch-end px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--foreground)] focus:outline-none">
-            ${buildTimeSelectOptions(DAY_SELECT_START_MIN + 15, DAY_SELECT_END_MIN, 1380, 15)}
+            ${buildTimeSelectOptions(DAY_SELECT_START_MIN + 60, DAY_SELECT_END_MIN, 1440, 60)}
           </select>
           <button type="button" data-mid="${m.id}" class="btn-batch-add-range px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold hover:bg-emerald-500/30 transition">
             ＋ 套用區段
@@ -7753,6 +7761,8 @@ function renderMemberEditor() {
         <div class="space-y-1.5">
           ${DAYS.map(d => {
             const ranges = getMemberDayRanges(m, d.id);
+            const detailKey = `${m.id}:${d.id}`;
+            const isOpen = openMemberDayDetails.has(detailKey);
             const badgesHtml = ranges.length === 0
               ? `<span class="text-[11px] text-[var(--muted-foreground)] opacity-50">無</span>`
               : ranges.map(r => `
@@ -7761,24 +7771,46 @@ function renderMemberEditor() {
                     <button type="button" data-mid="${m.id}" data-day="${d.id}" data-start="${r.start}" data-end="${r.end}" class="btn-remove-day-range text-emerald-200/80 hover:text-rose-300 font-bold leading-none" title="移除此時段">✕</button>
                   </span>
                 `).join('');
+            const hourChipsHtml = DAY_HOUR_SLOTS.map(h => {
+              const hStart = h * 60;
+              const hEnd = (h + 1) * 60;
+              const checked = ranges.some(r => r.start < hEnd && r.end > hStart);
+              return `
+                <label class="day-hour-chip flex items-center justify-center px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] text-[var(--muted-foreground)] hover:border-emerald-500/50" title="${formatMinutesLabel(hStart)} ~ ${formatMinutesLabel(hEnd)}">
+                  <input type="checkbox" class="day-hour-checkbox sr-only" data-mid="${m.id}" data-day="${d.id}" data-start="${hStart}" data-end="${hEnd}" ${checked ? 'checked' : ''} />
+                  <span>${formatHourChipLabel(h)}</span>
+                </label>
+              `;
+            }).join('');
             return `
-              <div class="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]/60">
-                <div class="flex items-center gap-2 min-w-0 flex-1">
-                  <span class="w-10 shrink-0 text-xs font-semibold text-[var(--foreground)]">${d.label}</span>
-                  <div class="flex flex-wrap items-center gap-1">${badgesHtml}</div>
+              <details class="day-hours-details rounded-lg border border-[var(--border)] bg-[var(--background)]/60" data-mid="${m.id}" data-day="${d.id}" ${isOpen ? 'open' : ''}>
+                <summary class="day-hours-summary flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 select-none">
+                  <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <span class="w-10 shrink-0 text-xs font-semibold text-[var(--foreground)]">${d.label}</span>
+                    <div class="flex flex-wrap items-center gap-1">${badgesHtml}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${ranges.length > 0 ? `<button type="button" data-mid="${m.id}" data-day="${d.id}" class="btn-clear-day-slots px-1.5 py-0.5 rounded text-[10px] text-[var(--muted-foreground)] hover:text-rose-300 underline" title="清空當日">清空</button>` : ''}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] text-[var(--muted-foreground)]">
+                      <span>選時段</span>
+                      <span class="day-hours-chevron text-[10px]">▾</span>
+                    </span>
+                  </div>
+                </summary>
+                <div class="px-2.5 pb-2.5 pt-2 border-t border-[var(--border)]/60 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <span class="text-[11px] text-[var(--muted-foreground)]">點選整點時段（每格 1 小時）：</span>
+                    <div class="flex flex-wrap items-center gap-1">
+                      <button type="button" data-mid="${m.id}" data-day="${d.id}" data-start="840" data-end="1020" class="btn-day-quick-range px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[10px] text-[var(--foreground)] hover:border-emerald-500/60">下午 14-17</button>
+                      <button type="button" data-mid="${m.id}" data-day="${d.id}" data-start="1200" data-end="1440" class="btn-day-quick-range px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[10px] text-[var(--foreground)] hover:border-emerald-500/60">晚間 20-24</button>
+                      <button type="button" data-mid="${m.id}" data-day="${d.id}" data-start="1320" data-end="1560" class="btn-day-quick-range px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[10px] text-[var(--foreground)] hover:border-emerald-500/60">深夜 22-隔02</button>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5">
+                    ${hourChipsHtml}
+                  </div>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <select data-mid="${m.id}" data-day="${d.id}" aria-label="${d.label}開始時間" class="day-range-start px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] text-[var(--foreground)] focus:outline-none">
-                    ${buildTimeSelectOptions(DAY_SELECT_START_MIN, DAY_SELECT_END_MIN - 15, 1200, 15)}
-                  </select>
-                  <span class="text-[11px] text-[var(--muted-foreground)]">~</span>
-                  <select data-mid="${m.id}" data-day="${d.id}" aria-label="${d.label}結束時間" class="day-range-end px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] text-[var(--foreground)] focus:outline-none">
-                    ${buildTimeSelectOptions(DAY_SELECT_START_MIN + 15, DAY_SELECT_END_MIN, 1380, 15)}
-                  </select>
-                  <button type="button" data-mid="${m.id}" data-day="${d.id}" class="btn-add-day-range px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold hover:bg-emerald-500/30 transition" title="新增有空區段">＋</button>
-                  ${ranges.length > 0 ? `<button type="button" data-mid="${m.id}" data-day="${d.id}" class="btn-clear-day-slots px-1.5 py-0.5 rounded text-[10px] text-[var(--muted-foreground)] hover:text-rose-300 underline" title="清空當日">清空</button>` : ''}
-                </div>
-              </div>
+              </details>
             `;
           }).join('')}
         </div>
@@ -8105,18 +8137,6 @@ function renderMemberEditor() {
     });
   });
 
-  container.querySelectorAll('.day-range-start').forEach(sel => {
-    sel.addEventListener('change', () => {
-      const mid = sel.getAttribute('data-mid');
-      const day = sel.getAttribute('data-day');
-      const endSel = container.querySelector(`.day-range-end[data-mid="${mid}"][data-day="${day}"]`);
-      const s = Number(sel.value);
-      if (endSel && Number(endSel.value) <= s) {
-        endSel.value = String(Math.min(DAY_SELECT_END_MIN, s + 60));
-      }
-    });
-  });
-
   container.querySelectorAll('.btn-batch-add-range').forEach(btn => {
     btn.addEventListener('click', () => {
       const mid = btn.getAttribute('data-mid');
@@ -8126,7 +8146,7 @@ function renderMemberEditor() {
       const startSel = container.querySelector(`.member-batch-start[data-mid="${mid}"]`);
       const endSel = container.querySelector(`.member-batch-end[data-mid="${mid}"]`);
       const startMin = Number(startSel ? startSel.value : 1200);
-      const endMin = Number(endSel ? endSel.value : 1380);
+      const endMin = Number(endSel ? endSel.value : 1440);
       if (endMin <= startMin) return;
       const group = daysSel ? daysSel.value : 'weekdays';
       const targetDays = group === 'weekend'
@@ -8151,24 +8171,51 @@ function renderMemberEditor() {
     });
   });
 
-  container.querySelectorAll('.btn-add-day-range').forEach(btn => {
+  container.querySelectorAll('.day-hours-details').forEach(det => {
+    det.addEventListener('toggle', () => {
+      const mid = det.getAttribute('data-mid');
+      const day = det.getAttribute('data-day');
+      if (!mid || !day) return;
+      const key = `${mid}:${day}`;
+      if (det.open) openMemberDayDetails.add(key);
+      else openMemberDayDetails.delete(key);
+    });
+  });
+
+  container.querySelectorAll('.day-hour-checkbox').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const mid = chk.getAttribute('data-mid');
+      const day = chk.getAttribute('data-day');
+      const startMin = Number(chk.getAttribute('data-start'));
+      const endMin = Number(chk.getAttribute('data-end'));
+      const m = state.members.find(x => x.id === mid);
+      if (!m) return;
+      if (chk.checked) {
+        addMinuteRangeToMemberDay(m, day, startMin, endMin);
+      } else {
+        removeMinuteRangeFromMemberDay(m, day, startMin, endMin);
+      }
+      commitMemberSlotsChange();
+    });
+  });
+
+  container.querySelectorAll('.btn-day-quick-range').forEach(btn => {
     btn.addEventListener('click', () => {
       const mid = btn.getAttribute('data-mid');
       const day = btn.getAttribute('data-day');
+      const startMin = Number(btn.getAttribute('data-start'));
+      const endMin = Number(btn.getAttribute('data-end'));
       const m = state.members.find(x => x.id === mid);
       if (!m) return;
-      const startSel = container.querySelector(`.day-range-start[data-mid="${mid}"][data-day="${day}"]`);
-      const endSel = container.querySelector(`.day-range-end[data-mid="${mid}"][data-day="${day}"]`);
-      const startMin = Number(startSel ? startSel.value : 1200);
-      const endMin = Number(endSel ? endSel.value : 1380);
-      if (endMin <= startMin) return;
       addMinuteRangeToMemberDay(m, day, startMin, endMin);
       commitMemberSlotsChange();
     });
   });
 
   container.querySelectorAll('.btn-remove-day-range').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       const mid = btn.getAttribute('data-mid');
       const day = btn.getAttribute('data-day');
       const startMin = Number(btn.getAttribute('data-start'));
@@ -8181,7 +8228,9 @@ function renderMemberEditor() {
   });
 
   container.querySelectorAll('.btn-clear-day-slots').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       const mid = btn.getAttribute('data-mid');
       const day = btn.getAttribute('data-day');
       const m = state.members.find(x => x.id === mid);

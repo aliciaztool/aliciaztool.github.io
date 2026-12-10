@@ -56,3 +56,48 @@ dialog::backdrop {
   -webkit-appearance: none;
   margin: 0;
 }
+
+.day-hours-summary {
+  list-style: none;
+  cursor: pointer;
+}
+.day-hours-summary::-webkit-details-marker {
+  display: none;
+}
+.day-hours-chevron {
+  display: inline-block;
+  transition: rotate 0.2s ease;
+}
+.day-hours-details[open] > .day-hours-summary .day-hours-chevron {
+  rotate: 180deg;
+}
+
+.day-hours-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.day-hours-details:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .day-hours-details::details-content {
+    transition: block-size 0.22s ease-in-out, content-visibility 0.22s ease-in-out allow-discrete;
+  }
+}
+
+.day-hour-chip {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.day-hour-chip:has(input:checked) {
+  border-color: rgb(16 185 129 / 0.75);
+  background-color: rgb(16 185 129 / 0.2);
+  color: var(--tint-emerald);
+  font-weight: 600;
+}
+.day-hour-chip:has(input:focus-visible) {
+  outline: 2px solid rgb(16 185 129 / 0.8);
+  outline-offset: 1px;
+}
