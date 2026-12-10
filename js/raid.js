@@ -6676,10 +6676,10 @@ function resolveDiscordSlotDateTime(slotKey, slotLabel, weekInfo) {
     const dayMatch = String(slotLabel).match(/週?([一二三四五六日])/);
     const charToId = { '一': 'mon', '二': 'tue', '三': 'wed', '四': 'thu', '五': 'fri', '六': 'sat', '日': 'sun' };
     if (dayMatch) dayId = charToId[dayMatch[1]] || null;
-    const timeMatch = String(slotLabel).match(/(\d{1,2}):(\d{2})\s*[-–~]\s*(\d{1,2}):(\d{2})/);
+    const timeMatch = String(slotLabel).match(/(隔日)?(\d{1,2}):(\d{2})\s*[-–~]\s*(隔日)?(\d{1,2}):(\d{2})/);
     if (timeMatch) {
-      startMin = Number(timeMatch[1]) * 60 + Number(timeMatch[2]);
-      endMin = Number(timeMatch[3]) * 60 + Number(timeMatch[4]);
+      startMin = Number(timeMatch[2]) * 60 + Number(timeMatch[3]) + (timeMatch[1] ? 1440 : 0);
+      endMin = Number(timeMatch[5]) * 60 + Number(timeMatch[6]) + (timeMatch[4] ? 1440 : 0);
     }
   }
 
@@ -7479,8 +7479,17 @@ function buildHourSelectOptions(fromHour, toHour, defaultHour) {
   return opts.join('');
 }
 
+const DAY_SELECT_START_MIN = 480; // 08:00
+const DAY_SELECT_END_MIN = 1920;  // 隔日 08:00 (24:00 + 08:00)
+
 function formatMinutesLabel(totalMins) {
-  const mins = Math.max(0, Math.min(1440, Math.round(Number(totalMins) || 0)));
+  const mins = Math.max(0, Math.min(DAY_SELECT_END_MIN, Math.round(Number(totalMins) || 0)));
+  if (mins > 1440) {
+    const nextMins = mins - 1440;
+    const hh = Math.floor(nextMins / 60);
+    const mm = nextMins % 60;
+    return `隔日${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
   const hh = Math.floor(mins / 60);
   const mm = mins % 60;
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
@@ -7489,8 +7498,8 @@ function formatMinutesLabel(totalMins) {
 function mergeMinuteRanges(ranges) {
   const cleaned = (Array.isArray(ranges) ? ranges : [])
     .map(r => ({
-      start: Math.max(0, Math.min(1440, Math.round(Number(r?.start)))),
-      end: Math.max(0, Math.min(1440, Math.round(Number(r?.end))))
+      start: Math.max(0, Math.min(DAY_SELECT_END_MIN, Math.round(Number(r?.start)))),
+      end: Math.max(0, Math.min(DAY_SELECT_END_MIN, Math.round(Number(r?.end))))
     }))
     .filter(r => Number.isFinite(r.start) && Number.isFinite(r.end) && r.start < r.end)
     .sort((a, b) => a.start - b.start || a.end - b.end);
@@ -7724,11 +7733,11 @@ function renderMemberEditor() {
             <option value="all">全週 (一～日)</option>
           </select>
           <select data-mid="${m.id}" aria-label="批次開始時間" class="member-batch-start px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--foreground)] focus:outline-none">
-            ${buildTimeSelectOptions(0, 1425, 1200, 15)}
+            ${buildTimeSelectOptions(DAY_SELECT_START_MIN, DAY_SELECT_END_MIN - 15, 1200, 15)}
           </select>
           <span class="text-xs text-[var(--muted-foreground)]">~</span>
           <select data-mid="${m.id}" aria-label="批次結束時間" class="member-batch-end px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--foreground)] focus:outline-none">
-            ${buildTimeSelectOptions(15, 1440, 1380, 15)}
+            ${buildTimeSelectOptions(DAY_SELECT_START_MIN + 15, DAY_SELECT_END_MIN, 1380, 15)}
           </select>
           <button type="button" data-mid="${m.id}" class="btn-batch-add-range px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold hover:bg-emerald-500/30 transition">
             ＋ 套用區段
@@ -7756,11 +7765,11 @@ function renderMemberEditor() {
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
                   <select data-mid="${m.id}" data-day="${d.id}" aria-label="${d.label}開始時間" class="day-range-start px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] text-[var(--foreground)] focus:outline-none">
-                    ${buildTimeSelectOptions(0, 1425, 1200, 15)}
+                    ${buildTimeSelectOptions(DAY_SELECT_START_MIN, DAY_SELECT_END_MIN - 15, 1200, 15)}
                   </select>
                   <span class="text-[11px] text-[var(--muted-foreground)]">~</span>
                   <select data-mid="${m.id}" data-day="${d.id}" aria-label="${d.label}結束時間" class="day-range-end px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] text-[var(--foreground)] focus:outline-none">
-                    ${buildTimeSelectOptions(15, 1440, 1380, 15)}
+                    ${buildTimeSelectOptions(DAY_SELECT_START_MIN + 15, DAY_SELECT_END_MIN, 1380, 15)}
                   </select>
                   <button type="button" data-mid="${m.id}" data-day="${d.id}" class="btn-add-day-range px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold hover:bg-emerald-500/30 transition" title="新增有空區段">＋</button>
                   ${ranges.length > 0 ? `<button type="button" data-mid="${m.id}" data-day="${d.id}" class="btn-clear-day-slots px-1.5 py-0.5 rounded text-[10px] text-[var(--muted-foreground)] hover:text-rose-300 underline" title="清空當日">清空</button>` : ''}
@@ -8087,7 +8096,7 @@ function renderMemberEditor() {
       const endSel = container.querySelector(`.member-batch-end[data-mid="${mid}"]`);
       const s = Number(sel.value);
       if (endSel && Number(endSel.value) <= s) {
-        endSel.value = String(Math.min(1440, s + 60));
+        endSel.value = String(Math.min(DAY_SELECT_END_MIN, s + 60));
       }
     });
   });
@@ -8099,7 +8108,7 @@ function renderMemberEditor() {
       const endSel = container.querySelector(`.day-range-end[data-mid="${mid}"][data-day="${day}"]`);
       const s = Number(sel.value);
       if (endSel && Number(endSel.value) <= s) {
-        endSel.value = String(Math.min(1440, s + 60));
+        endSel.value = String(Math.min(DAY_SELECT_END_MIN, s + 60));
       }
     });
   });
@@ -8967,10 +8976,16 @@ function parseCsvTimeRanges(rawSlots) {
       const startMin = Number(m[2] || 0);
       const endH = Number(m[3]);
       const endMin = Number(m[4] || 0);
-      const startM = Math.max(0, Math.min(1440, startH * 60 + startMin));
-      let endM = Math.max(0, Math.min(1440, endH * 60 + endMin));
-      // Overnight end hours like 00:00 or 01:00 extend through end of that evening (24:00)
-      if (endM === 0 || endM <= startM) endM = 1440;
+      let startM = Math.max(0, Math.min(DAY_SELECT_END_MIN, startH * 60 + startMin));
+      let endM = Math.max(0, Math.min(DAY_SELECT_END_MIN, endH * 60 + endMin));
+      if (startM < DAY_SELECT_START_MIN && endM <= DAY_SELECT_START_MIN && endM > startM) {
+        startM += 1440;
+        endM += 1440;
+      } else if (endM === 0 && startM > 0) {
+        endM = 1440;
+      } else if (endM <= startM) {
+        endM = endM <= DAY_SELECT_START_MIN ? endM + 1440 : 1440;
+      }
       if (endM > startM) {
         timeRanges[dayId].push({ start: startM, end: endM });
       }
