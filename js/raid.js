@@ -22,23 +22,24 @@ const CLASSES = [
 ];
 
 const CLASS_MAP = Object.fromEntries(CLASSES.map(c => [c.id, c]));
+const ZAKUM_EXP_MIN_LEVEL = 135;
 
 const BOSSES = [
   {
     id: 'zakum',
     name: '炎魔 (Zakum)',
-    tag: '廢礦副本｜需 Lv.135+',
+    tag: '廢礦副本｜需 Lv.125+',
     tagClass: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
     idealSize: 6,
     minSize: 4,
-    minLevel: 135,
+    minLevel: 125,
     minDurationMin: 90,
     idealDurationMin: 120,
-    desc: '最低等級限制：135 等以上。建議配置：1 主教(祈禱/補血/復活) + 1 弓/弩(會心之眼) + 1 黑騎(神聖之火) + 標賊/英雄/法師，並配置 1 位 🍁 楓葉祝福 20。',
+    desc: '最低等級限制：125 等以上。125～134 等可打寶，無經驗。建議配置：1 主教(祈禱/補血/復活) + 1 弓/弩(會心之眼) + 標賊/英雄/法師，並配置 1 位 🍁 楓葉祝福 20。黑騎(神聖之火)可依隊伍需求勾選。',
     requireBishop: true,
     requireMage: false,
     requireSE: true,
-    requireHB: true,
+    requireHB: false,
     preferMw20: true,
     allowDualBox: false
   },
@@ -430,9 +431,11 @@ function loadPlannerSettings() {
     selectedBossId: 'zakum',
     partyMode: 'single',
     selectedPreset: 'custom',
+    allowPug: true,
     multiBossQueue: fallbackQueue,
     selectedMultiJobUid: fallbackQueue[0]?.uid || null,
     multiBossPugFilter: 'all',
+    multiBossPrioritizeCharacterCoverage: false,
     showAllMultiBossPlans: false,
     multiBossSortByDate: true
   };
@@ -472,9 +475,11 @@ function loadPlannerSettings() {
       selectedBossId,
       partyMode,
       selectedPreset,
+      allowPug: typeof data.allowPug === 'boolean' ? data.allowPug : defaults.allowPug,
       multiBossQueue,
       selectedMultiJobUid,
       multiBossPugFilter,
+      multiBossPrioritizeCharacterCoverage: data.multiBossPrioritizeCharacterCoverage === true,
       showAllMultiBossPlans,
       multiBossSortByDate
     };
@@ -490,6 +495,7 @@ function savePlannerSettings() {
       selectedBossId: state.selectedBossId,
       partyMode: state.partyMode,
       selectedPreset: state.selectedPreset,
+      allowPug: state.allowPug === true,
       multiBossQueue: (state.multiBossQueue || []).map(j => ({
         uid: j.uid,
         bossId: j.bossId,
@@ -500,6 +506,7 @@ function savePlannerSettings() {
       })),
       selectedMultiJobUid: state.selectedMultiJobUid,
       multiBossPugFilter: state.multiBossPugFilter || 'all',
+      multiBossPrioritizeCharacterCoverage: state.multiBossPrioritizeCharacterCoverage === true,
       showAllMultiBossPlans: Boolean(state.showAllMultiBossPlans),
       multiBossSortByDate: state.multiBossSortByDate !== false
     };
@@ -521,13 +528,13 @@ let state = {
   requireBishop: true,
   requireMage: false,
   requireSE: true,
-  requireHB: true,
+  requireHB: !!BOSSES.find(boss => boss.id === initialPlannerSettings.selectedBossId)?.requireHB,
   requireBucc: false,
   requireShad: false,
   requireNL: false,
   preferMw20: true,
   allowDualBox: false,
-  allowPug: true,
+  allowPug: initialPlannerSettings.allowPug,
   pugCount: 'auto',
   pugClass: 'auto',
   expandedGroupKey: null,
@@ -540,6 +547,7 @@ let state = {
   selectedMultiPlanIdx: 0,
   showAllMultiBossPlans: initialPlannerSettings.showAllMultiBossPlans,
   multiBossPugFilter: initialPlannerSettings.multiBossPugFilter,
+  multiBossPrioritizeCharacterCoverage: initialPlannerSettings.multiBossPrioritizeCharacterCoverage,
   multiBossSortByDate: initialPlannerSettings.multiBossSortByDate
 };
 
@@ -1244,10 +1252,13 @@ function formatClassLevelTagHtml(cid, lvl) {
   if (lvl >= 140) {
     return '<span class="text-emerald-400">✓ 可困拉/炎魔</span>';
   }
-  if (lvl >= 135) {
+  if (lvl >= ZAKUM_EXP_MIN_LEVEL) {
     return '<span class="text-amber-300">✓ 可炎魔 (未滿140)</span>';
   }
-  return '<span class="text-rose-400">未滿135 (僅普拉)</span>';
+  if (lvl >= 125) {
+    return '<span class="text-amber-300">✓ 可炎魔（可打寶、無經驗）</span>';
+  }
+  return '<span class="text-rose-400">未滿125（僅普拉）</span>';
 }
 
 function isClassEligibleForBoss(member, cid, bossOrId) {
@@ -3388,7 +3399,7 @@ function withBossRuleState(boss, fn, overrides = {}) {
     state.requireNL = overrides.requireNL !== undefined ? overrides.requireNL : !!boss.requireNL;
     state.preferMw20 = overrides.preferMw20 !== undefined ? overrides.preferMw20 : (boss.preferMw20 !== undefined ? !!boss.preferMw20 : bossNeedsMw20(boss));
     state.allowDualBox = overrides.allowDualBox !== undefined ? overrides.allowDualBox : !!boss.allowDualBox;
-    state.allowPug = overrides.allowPug !== undefined ? !!overrides.allowPug : true;
+    state.allowPug = overrides.allowPug === true;
     state.pugCount = overrides.pugCount !== undefined ? String(overrides.pugCount) : 'auto';
     state.pugClass = overrides.pugClass !== undefined ? String(overrides.pugClass) : 'auto';
     return fn();
@@ -3589,14 +3600,16 @@ function analyzeMissingForMultiBoss(parties, boss, jobRules = null) {
 
   const mw20Missing = r.preferMw20 && mw20 < 1;
   const isComplete = missingSeats === 0 && missingRoles.length === 0;
+  const roleAdvice = missingRoles.length === 0 ? '' : `｜缺少：${missingRoles.join('、')}`;
+  const recruitmentAdvice = r.allowPug === true ? '｜可外找補位' : '';
 
   let statusText;
   if (isComplete) {
     statusText = `✅ 滿編 (${filledCount}/${targetSize} 人)`;
   } else if (missingSeats > 0) {
-    statusText = `⚠️ 缺 ${missingSeats} 人 (${filledCount}/${targetSize})${missingRoles.length > 0 ? `｜建議外找：${missingRoles.join('、')}` : '｜可外找補位'}`;
+    statusText = `⚠️ 缺 ${missingSeats} 人 (${filledCount}/${targetSize})${roleAdvice}${recruitmentAdvice}`;
   } else {
-    statusText = `⚠️ 缺少輔助｜建議調整/外找：${missingRoles.join('、')}`;
+    statusText = `⚠️ 缺少必要職業：${missingRoles.join('、')}${recruitmentAdvice}`;
   }
 
   return {
@@ -3664,6 +3677,26 @@ function computeFutureScarcityPenalty(assignment, futureDemand) {
   return penalty;
 }
 
+const GUILD_PLAYER_TARGETS = { pap: 5, zakum: 5 };
+
+function getGuildPlayerShortfall(bossId, playerCount) {
+  const missingPlayers = Math.max(0, (GUILD_PLAYER_TARGETS[bossId] || 0) - playerCount);
+  return missingPlayers ** 2;
+}
+
+function getPapulatusBishopPenalty(scheduled) {
+  const papRuns = scheduled.filter(run => run.boss.id === 'pap' && run.parties.length > 0).map(run => {
+    const guild = run.parties.flatMap(party => party.assignment).filter(item => !item.member.isPug);
+    return {
+      players: new Set(guild.map(item => item.member.baseMemberId || item.member.id)).size,
+      bishops: guild.filter(item => item.classId === 'bs').length
+    };
+  });
+  const largestGroup = papRuns.reduce((max, run) => Math.max(max, run.players), 0);
+  return papRuns.reduce((penalty, run) =>
+    penalty + (largestGroup - run.players) * Math.max(0, run.bishops - 1), 0);
+}
+
 function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandidates = 6, jobRules = null, priorityCtx = null) {
   if (!availMembers || availMembers.length === 0) return [];
   const baseRules = jobRules || createDefaultRulesForBoss(boss);
@@ -3676,6 +3709,7 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
   const avoidZakumDays = (priorityCtx && priorityCtx.avoidZakumDays) || new Set();
   const anyScheduleSet = Boolean(priorityCtx && priorityCtx.anyScheduleSet);
   const includeAlternateDual = Boolean(priorityCtx && priorityCtx.includeAlternateDual);
+  const prioritizeCharacterCoverage = priorityCtx?.prioritizeCharacterCoverage === true;
 
   const memberPriorityWeight = (m) => {
     const id = m.baseMemberId || m.id;
@@ -3830,6 +3864,7 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
       };
 
       const consider = (s, precomputedTimeInfo = null) => {
+        if (evalBoss.id === 'pap' && s.assignment.length < evalBoss.minSize) return;
         let priHitCount = 0;
         let unplayedHitCount = 0;
         let lastChanceHitCount = 0;
@@ -3885,13 +3920,24 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
         const priBoost = priHitCount * 600;
         const unplayedBoost = lastChanceHitCount * 240 + unplayedHitCount * 120;
         const dualBoxCount = s.assignment.filter(a => a.isDualSecondary).length;
-        const rank = s.score + s.assignment.length * 25 + qualityBoost + priBoost + unplayedBoost + timeRankBoost - dualBoxCount * 80 - computeFutureScarcityPenalty(s.assignment, futureDemand);
+        const guildPlayerCount = nonPugList.length - dualBoxCount;
+        const guildPlayerShortfall = getGuildPlayerShortfall(evalBoss.id, guildPlayerCount);
+        const rosterWeight = prioritizeCharacterCoverage ? nonPugList.length * 200 : -guildPlayerShortfall * 250;
+        const guildBishops = nonPugList.filter(a => a.classId === 'bs').length;
+        const bishopPenalty = evalBoss.id === 'pap' ? (6 - guildPlayerCount) * Math.max(0, guildBishops - 1) * 30 : 0;
+        const rank = s.score + s.assignment.length * 25 + qualityBoost + priBoost + unplayedBoost + timeRankBoost - dualBoxCount * 80 - computeFutureScarcityPenalty(s.assignment, futureDemand) + rosterWeight - bishopPenalty;
         const key = getCandidateDiversifyKey(s);
         const prev = bucket.get(key);
         if (!prev || rank > prev.rank) {
           bucket.set(key, { s, rank, hasSameDayConflict, lastChanceHitCount });
         }
       };
+
+      if (evalBoss.id === 'pap' && isCustomSlot && anyScheduleSet) {
+        for (let size = targetSize - 1; size >= evalBoss.minSize; size--) {
+          addUniqueSubsets(buildTimeCompatibleSubsets(orderedAvail, size, 16, null, minDur));
+        }
+      }
 
       for (const sub of subsets) {
         let subTi = null;
@@ -3918,13 +3964,13 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
       const hasCleanNow = hasCleanFullGuildCandidate();
       if (baseRules.allowDualBox && (!hasCleanNow || includeAlternateDual)) {
         const maxH = Math.min(5, orderedAvail.length);
-        const minH = hasCleanNow ? maxH : 1;
+        const minH = hasCleanNow && !prioritizeCharacterCoverage ? maxH : 1;
         const dualSubLimit = hasCleanNow ? 12 : 16;
         for (let h = maxH; h >= minH; h--) {
           const dualSubs = (isCustomSlot && anyScheduleSet)
             ? buildTimeCompatibleSubsets(orderedAvail, h, dualSubLimit, evalBoss.id === 'zakum' ? avoidZakumDays : null, minDur)
             : getBoundedCombinations(orderedAvail, h, dualSubLimit);
-          const reqDual = Math.min(3, 6 - h);
+          const reqDual = evalBoss.id === 'pap' ? null : Math.min(3, 6 - h);
           for (const sub of dualSubs) {
             let subTi = null;
             if (isCustomSlot && anyScheduleSet) {
@@ -3939,15 +3985,15 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
               if (s) consider(s, subTi);
             }
           }
-          if (!hasCleanNow && hasCleanFullGuildCandidate()) {
+          if (!prioritizeCharacterCoverage && !hasCleanNow && hasCleanFullGuildCandidate()) {
             break;
           }
         }
       }
 
-      if (baseRules.allowPug && !hasCleanFullGuildCandidate()) {
+      if (baseRules.allowPug === true && !hasCleanFullGuildCandidate()) {
         const minAutoPug = Math.max(1, 6 - orderedAvail.length);
-        const maxAutoPug = Math.min(5, Math.max(minAutoPug, 4));
+        const maxAutoPug = evalBoss.id === 'pap' ? 5 : Math.min(5, Math.max(minAutoPug, 4));
         const autoPugList = [];
         for (let p = minAutoPug; p <= maxAutoPug; p++) autoPugList.push(p);
         const pugCountsToTry = (!baseRules.pugCount || baseRules.pugCount === 'auto')
@@ -3983,7 +4029,7 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
       }
 
       const sortedEntries = Array.from(bucket.values()).sort((a, b) => b.rank - a.rank);
-      if (!includeAlternateDual || sortedEntries.length <= maxCandidates) {
+      if (prioritizeCharacterCoverage || !includeAlternateDual || sortedEntries.length <= maxCandidates) {
         return sortedEntries.slice(0, maxCandidates).map(x => x.s);
       }
       const dualReserve = Math.min(8, Math.floor(maxCandidates / 4));
@@ -4082,7 +4128,8 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
     return strictList.map(s => ({ parties: [s], isStrict: true }));
   }
 
-  const relaxedList = evalSinglePool({ ...boss, minSize: 1 }, true);
+  const relaxedBoss = boss.id === 'pap' ? boss : { ...boss, minSize: 1 };
+  const relaxedList = evalSinglePool(relaxedBoss, true);
   return relaxedList.map(s => ({ parties: [s], isStrict: false }));
 }
 
@@ -4122,15 +4169,20 @@ function buildMultiBossDiversityKey(scheduled) {
   return `${pugSig}::${dualSig}::${headSig}`;
 }
 
-function doTimeSlotsOverlap(a, b) {
-  if (!a || !b || !a.dayId || !b.dayId || a.dayId !== b.dayId) return false;
+function doTimeSlotsOverlap(a, b, turnaroundMinutes = 0) {
+  if (!a?.dayId || !b?.dayId) return false;
   if (typeof a.startMin === 'number' && typeof a.endMin === 'number' && typeof b.startMin === 'number' && typeof b.endMin === 'number') {
-    return a.startMin < b.endMin && b.startMin < a.endMin;
+    // The raid week starts on Tuesday, with overnight times stored past minute 1440.
+    const weekOffset = dayId => ((DAYS.findIndex(day => day.id === dayId) + 6) % 7) * 1440;
+    const aOffset = weekOffset(a.dayId);
+    const bOffset = weekOffset(b.dayId);
+    return aOffset + a.startMin < bOffset + b.endMin + turnaroundMinutes &&
+      bOffset + b.startMin < aOffset + a.endMin + turnaroundMinutes;
   }
-  return true;
+  return a.dayId === b.dayId;
 }
 
-function buildRankedCandidateSlotsForBoss(allAsn, boss, fixedSlotKey = 'custom', limitPerDay = 3) {
+function buildRankedCandidateSlotsForBoss(allAsn, boss, fixedSlotKey = 'custom', limitPerDay = 3, allowSplitWindows = false) {
   const minDur = boss?.minDurationMin || 60;
   const idealDur = boss?.idealDurationMin || minDur;
   const prefDaySet = getPreferredDaySet();
@@ -4186,10 +4238,30 @@ function buildRankedCandidateSlotsForBoss(allAsn, boss, fixedSlotKey = 'custom',
       isPref: prefDaySet.has(m.dayId)
     });
   }
+  if (allowSplitWindows) {
+    const keys = new Set(candidateSlots.map(slot => slot.key));
+    // Keep the full window first, then try shorter starts and finishes within it.
+    for (const slot of [...candidateSlots]) {
+      if (slot.duration <= idealDur) continue;
+      const shorterWindows = [
+        [slot.startMin, slot.startMin + idealDur],
+        [slot.endMin - idealDur, slot.endMin]
+      ];
+      for (const [startMin, endMin] of shorterWindows) {
+        const key = `${slot.dayId}_r${startMin}_${endMin}`;
+        if (keys.has(key)) continue;
+        keys.add(key);
+        candidateSlots.push({
+          ...slot, key, startMin, endMin, duration: endMin - startMin,
+          label: getSlotLabelForKey(key), isShort: false
+        });
+      }
+    }
+  }
   return { autoTimeInfo, candidateSlots };
 }
 
-function finalizeMultiBossPlan(rawScheduled) {
+function finalizeMultiBossPlan(rawScheduled, allowSplitWindows = false) {
   const scheduled = (rawScheduled || []).map(entry => ({ ...entry }));
   const runEntries = [];
   const entryMeta = [];
@@ -4212,7 +4284,7 @@ function finalizeMultiBossPlan(rawScheduled) {
       });
       entryMeta.push({ entry, allAsn, autoTimeInfo: null, isAuto: false, candidateSlots });
     } else if (entry.parties && entry.parties.length > 0) {
-      const { autoTimeInfo, candidateSlots } = buildRankedCandidateSlotsForBoss(allAsn, entry.boss, 'custom', 4);
+      const { autoTimeInfo, candidateSlots } = buildRankedCandidateSlotsForBoss(allAsn, entry.boss, 'custom', 4, allowSplitWindows);
       entry.autoTimeInfo = autoTimeInfo;
       entry.isAutoScheduledTime = true;
       runEntries.push({
@@ -4233,7 +4305,7 @@ function finalizeMultiBossPlan(rawScheduled) {
     }
   });
 
-  const dayEval = evaluateMultiRunDayConflicts(runEntries);
+  const dayEval = evaluateMultiRunDayConflicts(runEntries, 512, allowSplitWindows ? 15 : 0);
   const chosenSlots = dayEval.chosenSlots || [];
 
   entryMeta.forEach((meta, idx) => {
@@ -4281,9 +4353,12 @@ function finalizeMultiBossPlan(rawScheduled) {
     for (let j = i + 1; j < resolvedSlots.length; j++) {
       const a = resolvedSlots[i];
       const b = resolvedSlots[j];
-      if (!a.slot || !b.slot || !a.slot.dayId || a.slot.dayId !== b.slot.dayId) continue;
+      if (!a.slot || !b.slot) continue;
+      const sameDay = a.slot.dayId === b.slot.dayId;
+      const overlaps = doTimeSlotsOverlap(a.slot, b.slot);
+      if (!sameDay && !overlaps) continue;
 
-      if (a.entry.boss?.id === 'zakum' && b.entry.boss?.id === 'zakum') {
+      if (sameDay && a.entry.boss?.id === 'zakum' && b.entry.boss?.id === 'zakum') {
         a.entry.sameDayZakumConflict = true;
         b.entry.sameDayZakumConflict = true;
       }
@@ -4293,9 +4368,9 @@ function finalizeMultiBossPlan(rawScheduled) {
         if (b.humanById.has(mid)) sharedNames.push(name);
       });
       if (sharedNames.length > 0) {
-        a.entry.sameDayMemberConflict = true;
-        b.entry.sameDayMemberConflict = true;
-        if (doTimeSlotsOverlap(a.slot, b.slot)) {
+        a.entry.sameDayMemberConflict ||= sameDay;
+        b.entry.sameDayMemberConflict ||= sameDay;
+        if (overlaps) {
           a.entry.timeOverlapConflict = true;
           b.entry.timeOverlapConflict = true;
           sharedNames.forEach(name => {
@@ -4310,7 +4385,7 @@ function finalizeMultiBossPlan(rawScheduled) {
   return scheduled;
 }
 
-function evaluateMultiRunDayConflicts(runEntries, maxNodes = 512) {
+function evaluateMultiRunDayConflicts(runEntries, maxNodes = 512, turnaroundMinutes = 0) {
   const entries = (runEntries || []).filter(Boolean);
   if (entries.length === 0) {
     return { timeOverlapCount: 0, sameDayConflictCount: 0, memberScheduledDays: new Map(), chosenSlots: [] };
@@ -4389,12 +4464,10 @@ function evaluateMultiRunDayConflicts(runEntries, maxNodes = 512) {
         const list = memberSlotsMap.get(mid);
         if (!list || list.length === 0) continue;
         for (const prevSlot of list) {
-          if (prevSlot.dayId === dayId) {
-            hasMemberConflict = 1;
-            if (doTimeSlotsOverlap(prevSlot, slot)) {
-              hasOverlap = 1;
-              break;
-            }
+          if (prevSlot.dayId === dayId) hasMemberConflict = 1;
+          if (doTimeSlotsOverlap(prevSlot, slot, turnaroundMinutes)) {
+            hasOverlap = 1;
+            break;
           }
         }
         if (hasOverlap) break;
@@ -4477,9 +4550,104 @@ function evaluateMultiRunDayConflicts(runEntries, maxNodes = 512) {
   };
 }
 
-function computeMultiBossPlans(maxPlans = 16) {
-  const queue = state.multiBossQueue || [];
+function getUnfilledMultiBossQueue() {
+  const pending = [...(state.multiBossQueue || [])];
+  const unmatchedLocks = getLockedUsage().activeLineups.filter(lineup => {
+    const exactIndex = pending.findIndex(job => job.bossId === lineup.bossId && job.slotKey === lineup.slotKey);
+    if (exactIndex === -1) return true;
+    pending.splice(exactIndex, 1);
+    return false;
+  });
+  unmatchedLocks.forEach(lineup => {
+    const autoIndex = pending.findIndex(job => job.bossId === lineup.bossId && job.slotKey === 'custom');
+    const index = autoIndex === -1 ? pending.findIndex(job => job.bossId === lineup.bossId) : autoIndex;
+    if (index !== -1) pending.splice(index, 1);
+  });
+  return pending;
+}
+
+function fillMultiBossAutoRecruitment(entry, rules) {
+  const { boss, parties, missingSeats } = entry;
+  if (boss.isExpedition12 || entry.noCommonTime || parties.length !== 1 || missingSeats < 1) return;
+  if (rules.allowPug !== true || (rules.pugCount || 'auto') !== 'auto') return;
+
+  const assignment = parties[0].assignment;
+  const existingGuests = assignment.filter(item => item.member.isPug).length;
+  const filledParty = withBossRuleState(boss, () => {
+    const guests = createPugMembers(existingGuests + missingSeats, boss.minLevel).slice(existingGuests);
+    const options = pickSmartPugClassesForParty(assignment, guests, boss);
+    let best = null;
+    for (const classes of options) {
+      const recruitment = guests.map((member, idx) => {
+        const classId = classes[idx];
+        return { member, classId, classObj: CLASS_MAP[classId], level: getClassLevel(member, classId) };
+      });
+      const scored = scoreAssignment([...assignment, ...recruitment], boss);
+      if (scored && (!best || scored.score > best.score)) best = scored;
+    }
+    return best;
+  }, rules);
+
+  if (filledParty) {
+    entry.parties = [filledParty];
+    Object.assign(entry, analyzeMissingForMultiBoss(entry.parties, boss, rules));
+  }
+}
+
+function balancePapulatusLineups(scheduled, queue) {
+  const bishopPenalty = getPapulatusBishopPenalty(scheduled);
+  const runs = scheduled.map((entry, index) => ({
+    entry,
+    job: queue[index],
+    rules: queue[index].rules || createDefaultRulesForBoss(entry.boss),
+    guild: (entry.parties[0]?.assignment || []).filter(item => !item.member.isPug)
+  })).filter(({ entry, rules }) =>
+    entry.boss.id === 'pap' && parseSlotKey(entry.resolvedSlotKey) &&
+    entry.parties.length === 1 && (rules.pugCount || 'auto') === 'auto'
+  );
+
+  for (const recipient of runs) {
+    for (const donor of runs) {
+      if (donor.guild.length - recipient.guild.length < 2 || recipient.guild.length < recipient.entry.boss.minSize) continue;
+      const members = getSlotAvailableMembersForBoss(
+        recipient.job.slotKey, recipient.entry.boss, null, recipient.job.customMemberIds, recipient.job
+      );
+      for (const item of donor.guild) {
+        if (item.isDualPrimary || item.isDualSecondary || item.member.priorityAttend) continue;
+        if (recipient.guild.some(a => (a.member.baseMemberId || a.member.id) === item.member.id)) continue;
+        const member = members.find(candidate => candidate.id === item.member.id);
+        if (!member?.classes.includes(item.classId) || (member.lockedClass && member.lockedClass !== item.classId)) continue;
+
+        const changes = [
+          [donor, donor.guild.filter(a => a !== item)],
+          [recipient, [...recipient.guild, { ...item, member }]]
+        ];
+        const revised = changes.map(([run, assignment]) => {
+          const { boss } = run.entry;
+          const party = withBossRuleState(boss, () => scoreAssignment(assignment, boss), run.rules);
+          if (!party) return null;
+          const missing = analyzeMissingForMultiBoss([party], boss, run.rules);
+          if (missing.missingRoles.length > 0) return null;
+          return { ...run.entry, parties: [party], ...missing };
+        });
+        if (revised.some(entry => !entry)) continue;
+
+        const plan = finalizeMultiBossPlan(scheduled.map(entry =>
+          entry === donor.entry ? revised[0] : entry === recipient.entry ? revised[1] : entry
+        ), true);
+        if (plan.every(entry => !entry.timeOverlapConflict && !entry.noCommonTime) &&
+            getPapulatusBishopPenalty(plan) <= bishopPenalty) return plan;
+      }
+    }
+  }
+  return scheduled;
+}
+
+function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(), {
+  prioritizeCharacterCoverage = state.multiBossPrioritizeCharacterCoverage
+} = {}) {
   if (queue.length === 0) return [];
+  const prioritizeGuildPlayers = queue.some(job => GUILD_PLAYER_TARGETS[job.bossId]);
 
   const anyScheduleSet = state.members.some(m => DAYS.some(d => getMemberDayRanges(m, d.id).length > 0));
   const fixedZakumDaysPre = new Set();
@@ -4490,8 +4658,8 @@ function computeMultiBossPlans(maxPlans = 16) {
     }
   });
 
-  const beamWidth = queue.length <= 4 ? 20 : 10;
-  const candPerStep = queue.length <= 4 ? 8 : 5;
+  const beamWidth = queue.length <= 4 ? (prioritizeCharacterCoverage ? 48 : 20) : 10;
+  const candPerStep = queue.length <= 4 ? (prioritizeCharacterCoverage ? 16 : 8) : 5;
   let beam = [{
     scheduled: [],
     allParties: [],
@@ -4504,6 +4672,8 @@ function computeMultiBossPlans(maxPlans = 16) {
     timeOverlapCount: 0,
     sameDayConflictCount: 0,
     priorityCoveredCount: 0,
+    guildPlayerShortfall: 0,
+    guildSeatShortfall: 0,
     zakumAutoEntries: [],
     nonZakTimeBonus: 0,
     tierQualityScore: 0,
@@ -4518,6 +4688,8 @@ function computeMultiBossPlans(maxPlans = 16) {
     if (!boss) continue;
     const jobRules = job.rules || createDefaultRulesForBoss(boss);
     const hasMoreSameBoss = queue.slice(idx + 1).some(j => j.bossId === job.bossId);
+    const remainingGuildJobs = queue.slice(idx + 1).filter(j => GUILD_PLAYER_TARGETS[j.bossId]);
+    const futureShortfallCache = new Map();
 
     const priorityWeight = queue.length - idx;
     const nextBeamMap = new Map();
@@ -4527,7 +4699,7 @@ function computeMultiBossPlans(maxPlans = 16) {
       const sKey = `${job.slotKey}:${humanMemberIds.slice().sort().join(',')}`;
       if (!slotBuildCache.has(sKey)) {
         const limitPerDay = job.slotKey === 'custom' ? 2 : 1;
-        slotBuildCache.set(sKey, buildRankedCandidateSlotsForBoss(candAllAsn, boss, job.slotKey, limitPerDay));
+        slotBuildCache.set(sKey, buildRankedCandidateSlotsForBoss(candAllAsn, boss, job.slotKey, limitPerDay, prioritizeCharacterCoverage));
       }
       return slotBuildCache.get(sKey);
     };
@@ -4576,7 +4748,8 @@ function computeMultiBossPlans(maxPlans = 16) {
             isCustomSlot: job.slotKey === 'custom',
             avoidZakumDays: stUsedZakumDays,
             anyScheduleSet,
-            includeAlternateDual: idx > 0 && job.slotKey === 'custom' && anyScheduleSet
+            includeAlternateDual: prioritizeCharacterCoverage || (idx > 0 && job.slotKey === 'custom' && anyScheduleSet),
+            prioritizeCharacterCoverage
           }
         );
         stepBaseCache.set(baseCacheKey, pool);
@@ -4586,7 +4759,7 @@ function computeMultiBossPlans(maxPlans = 16) {
       if (basePool.length <= candPerStep) {
         candidates = basePool;
       } else {
-        candidates = basePool
+        const ranked = basePool
           .map((cand, origOrder) => {
             const allAsn = cand.parties.flatMap(p => p.assignment || []);
             const humanIds = [...new Set(
@@ -4609,11 +4782,24 @@ function computeMultiBossPlans(maxPlans = 16) {
                 if (!hasCleanSlot) bonus -= 500;
               }
             }
-            return { cand, adjRank: bonus - origOrder * 5 };
+            return { cand, humanKey: humanIds.sort().join(','), adjRank: bonus - origOrder * 5 };
           })
-          .sort((a, b) => b.adjRank - a.adjRank)
-          .slice(0, candPerStep)
-          .map(x => x.cand);
+          .sort((a, b) => b.adjRank - a.adjRank);
+        const selected = new Set();
+        if (boss.id === 'pap' && hasMoreSameBoss) {
+          const guildLineups = new Set();
+          for (const option of ranked) {
+            if (guildLineups.has(option.humanKey)) continue;
+            guildLineups.add(option.humanKey);
+            selected.add(option);
+            if (selected.size >= Math.ceil(candPerStep / 2)) break;
+          }
+        }
+        for (const option of ranked) {
+          if (selected.size >= candPerStep) break;
+          selected.add(option);
+        }
+        candidates = [...selected].map(option => option.cand);
       }
       const stepOptions = candidates.length > 0 ? candidates : [{ parties: [], isStrict: false }];
 
@@ -4701,7 +4887,7 @@ function computeMultiBossPlans(maxPlans = 16) {
             candidateSlots
           }
         ];
-        const dayEval = evaluateMultiRunDayConflicts(nextRunDayOptions, 128);
+        const dayEval = evaluateMultiRunDayConflicts(nextRunDayOptions, 128, prioritizeCharacterCoverage ? 15 : 0);
         const nextTimeOverlapCount = dayEval.timeOverlapCount;
         const nextSameDayConflictCount = dayEval.sameDayConflictCount;
         const resolvedMemberScheduledDays = dayEval.memberScheduledDays;
@@ -4743,6 +4929,8 @@ function computeMultiBossPlans(maxPlans = 16) {
         const nextTierQualityScore = st.tierQualityScore + stepTierBonus;
 
         const missingInfo = analyzeMissingForMultiBoss(cand.parties, boss, jobRules);
+        const guildPlayerShortfall = st.guildPlayerShortfall
+          + getGuildPlayerShortfall(boss.id, humanMemberIds.length);
         const pugCountInCand = candAllAsn.filter(item => item.member.isPug).length;
         const dualBoxCountInCand = candAllAsn.filter(item => item.isDualSecondary).length;
         const stepPriorityScore =
@@ -4759,7 +4947,27 @@ function computeMultiBossPlans(maxPlans = 16) {
           : st.mw20NeedParties;
         const mwBonus = getMultiPartyMw20Bonus(nextMw20NeedParties);
         const coverageBonus = idx === queue.length - 1 ? nextAttendedAll.size * 420 : 0;
-        const totalRank = nextPriorityScore + priorityAttendBonus + coverageBonus + timeOverlapPenalty + sameDayPenalty + zakumScheduleBonus + nextNonZakTimeBonus + nextTierQualityScore + mwBonus + nextRawScoreSum;
+        const usedCharSig = serializeUsedCharMap(nextUsed);
+        if (remainingGuildJobs.length > 0 && !futureShortfallCache.has(usedCharSig)) {
+          const futureShortfall = remainingGuildJobs.reduce((sum, futureJob) => {
+            const futureBoss = BOSSES.find(b => b.id === futureJob.bossId);
+            const futureMembers = getSlotAvailableMembersForBoss(
+              futureJob.slotKey, futureBoss, nextUsed, futureJob.customMemberIds, futureJob
+            );
+            const maxTogether = futureJob.slotKey === 'custom' && anyScheduleSet
+              ? buildCandidateSlotDescriptors(futureMembers).reduce((max, slot) => Math.max(max, slot.rawMembers.length), 0)
+              : futureMembers.length;
+            return sum + getGuildPlayerShortfall(futureBoss.id, maxTogether);
+          }, 0);
+          futureShortfallCache.set(usedCharSig, futureShortfall);
+        }
+        const futureGuildShortfall = futureShortfallCache.get(usedCharSig) || 0;
+        const guildSeatShortfall = st.guildSeatShortfall
+          + Math.max(0, missingInfo.targetSize - nonPugItems.length) ** 2;
+        const rosterScore = prioritizeCharacterCoverage
+          ? nextUsed.size * 1300 - guildSeatShortfall * 120 - futureGuildShortfall * 200
+          : -(guildPlayerShortfall + futureGuildShortfall) * 650;
+        const totalRank = nextPriorityScore + priorityAttendBonus + coverageBonus + timeOverlapPenalty + sameDayPenalty + zakumScheduleBonus + nextNonZakTimeBonus + nextTierQualityScore + mwBonus + nextRawScoreSum + rosterScore;
 
         const entryObj = {
           uid: job.uid,
@@ -4767,6 +4975,7 @@ function computeMultiBossPlans(maxPlans = 16) {
           boss,
           slotKey: job.slotKey,
           slotLabel: getSlotLabelForKey(job.slotKey),
+          allowPug: jobRules.allowPug === true,
           parties: cand.parties,
           ...missingInfo
         };
@@ -4774,7 +4983,7 @@ function computeMultiBossPlans(maxPlans = 16) {
         const nextScheduledList = [...st.scheduled, entryObj];
         const stateSig = idx === queue.length - 1
           ? buildMultiBossPlanSig(nextScheduledList)
-          : (serializeUsedCharMap(nextUsed) + '::' + missingInfo.filledCount + '::' + nextAttendedAll.size + '::' + nextTimeOverlapCount + '::' + nextSameDayConflictCount + '::' + nextPriorityCoveredCount + '::' + zakumDaySig);
+          : (usedCharSig + '::' + missingInfo.filledCount + '::' + nextAttendedAll.size + '::' + nextTimeOverlapCount + '::' + nextSameDayConflictCount + '::' + nextPriorityCoveredCount + '::' + zakumDaySig);
         const prev = nextBeamMap.get(stateSig);
         if (!prev || totalRank > prev.totalRank) {
           nextBeamMap.set(stateSig, {
@@ -4789,6 +4998,8 @@ function computeMultiBossPlans(maxPlans = 16) {
             timeOverlapCount: nextTimeOverlapCount,
             sameDayConflictCount: nextSameDayConflictCount,
             priorityCoveredCount: nextPriorityCoveredCount,
+            guildPlayerShortfall,
+            guildSeatShortfall,
             zakumAutoEntries: nextZakumAutoEntries,
             nonZakTimeBonus: nextNonZakTimeBonus,
             tierQualityScore: nextTierQualityScore,
@@ -4842,25 +5053,32 @@ function computeMultiBossPlans(maxPlans = 16) {
 
     const fullCount = st.scheduled.filter(r => r.isComplete).length;
     if (bestFullCount < 0) bestFullCount = fullCount;
-    if (fullCount < bestFullCount) continue;
+    if (!prioritizeCharacterCoverage && !prioritizeGuildPlayers && fullCount < bestFullCount) continue;
 
     let pugCount = 0;
     let dualBoxCount = 0;
+    let nonPapGuildCharacters = 0;
     st.scheduled.forEach(r => {
+      let guildCharacters = 0;
       (r.parties || []).forEach(p => {
         (p.assignment || []).forEach(a => {
           if (a.member && a.member.isPug) pugCount++;
+          else guildCharacters++;
           if (a.isDualSecondary) dualBoxCount++;
         });
       });
+      if (r.boss.id !== 'pap') nonPapGuildCharacters += guildCharacters;
     });
 
     rawCandidates.push({
       st,
       planSig,
       fullCount,
+      playableCount: st.scheduled.filter(r => r.filledCount >= r.boss.minSize && r.missingRoles.length === 0).length,
       pugCount,
       dualBoxCount,
+      nonPapGuildCharacters,
+      papBishopPenalty: getPapulatusBishopPenalty(st.scheduled),
       timeOverlapCount: st.timeOverlapCount || 0,
       sameDayConflictCount: st.sameDayConflictCount || 0,
       priorityCoveredCount: st.priorityCoveredCount || 0,
@@ -4873,6 +5091,23 @@ function computeMultiBossPlans(maxPlans = 16) {
   if (eligibleStates.length > 0) {
     const minOverlaps = Math.min(...eligibleStates.map(c => c.timeOverlapCount));
     eligibleStates = eligibleStates.filter(c => c.timeOverlapCount <= minOverlaps);
+    if (prioritizeCharacterCoverage) {
+      const maxPlayableCount = Math.max(...eligibleStates.map(c => c.playableCount));
+      eligibleStates = eligibleStates.filter(c => c.playableCount === maxPlayableCount);
+      const maxCoverage = Math.max(...eligibleStates.map(c => c.st.usedCharPairs.size));
+      eligibleStates = eligibleStates.filter(c => c.st.usedCharPairs.size === maxCoverage);
+      const maxNonPapGuildCharacters = Math.max(...eligibleStates.map(c => c.nonPapGuildCharacters));
+      eligibleStates = eligibleStates.filter(c => c.nonPapGuildCharacters === maxNonPapGuildCharacters);
+      const minGuildSeatShortfall = Math.min(...eligibleStates.map(c => c.st.guildSeatShortfall));
+      eligibleStates = eligibleStates.filter(c => c.st.guildSeatShortfall === minGuildSeatShortfall);
+      const maxFullCount = Math.max(...eligibleStates.map(c => c.fullCount));
+      eligibleStates = eligibleStates.filter(c => c.fullCount === maxFullCount);
+    } else if (prioritizeGuildPlayers) {
+      const minShortfall = Math.min(...eligibleStates.map(c => c.st.guildPlayerShortfall));
+      eligibleStates = eligibleStates.filter(c => c.st.guildPlayerShortfall === minShortfall);
+      const maxFullCount = Math.max(...eligibleStates.map(c => c.fullCount));
+      eligibleStates = eligibleStates.filter(c => c.fullCount === maxFullCount);
+    }
     const minConflicts = Math.min(...eligibleStates.map(c => c.sameDayConflictCount));
     eligibleStates = eligibleStates.filter(c => c.sameDayConflictCount <= minConflicts);
   }
@@ -4886,6 +5121,7 @@ function computeMultiBossPlans(maxPlans = 16) {
   }
   eligibleStates.sort((a, b) =>
     (a.pugCount - b.pugCount) ||
+    (a.papBishopPenalty - b.papBishopPenalty) ||
     (a.dualBoxCount - b.dualBoxCount) ||
     (b.st.totalRank - a.st.totalRank)
   );
@@ -4911,12 +5147,41 @@ function computeMultiBossPlans(maxPlans = 16) {
     }
   }
 
+  const eligibleClassesByMember = new Map();
+  queue.forEach(job => {
+    const boss = BOSSES.find(b => b.id === job.bossId);
+    if (!boss) return;
+    getSlotAvailableMembersForBoss(job.slotKey, boss, null, job.customMemberIds, job).forEach(member => {
+      const classes = eligibleClassesByMember.get(member.id) || new Set();
+      member.classes.forEach(classId => classes.add(classId));
+      eligibleClassesByMember.set(member.id, classes);
+    });
+  });
+  const lockedCharacters = new Map();
+  getLockedUsage().activeLineups.forEach(lineup => {
+    (lineup.members || []).forEach(item => {
+      if (!item.isPug && item.memberId) incrementUsedChar(lockedCharacters, item.memberId, item.classId);
+    });
+  });
+
   const plans = selectedStates.map(({ st, planSig }) => {
-    const scheduled = finalizeMultiBossPlan(st.scheduled);
+    let scheduled = finalizeMultiBossPlan(st.scheduled, prioritizeCharacterCoverage);
+    if (prioritizeCharacterCoverage) {
+      // Each transfer reduces the difference in guild seats between the two runs.
+      while (true) {
+        const balanced = balancePapulatusLineups(scheduled, queue);
+        if (balanced === scheduled) break;
+        scheduled = balanced;
+      }
+    }
+    scheduled.forEach((entry, idx) => {
+      fillMultiBossAutoRecruitment(entry, queue[idx].rules || createDefaultRulesForBoss(entry.boss));
+    });
     const fullCount = scheduled.filter(r => r.isComplete).length;
 
     const pugItems = [];
     const usedHumanIds = new Set();
+    const assignedCharacters = cloneUsedCharMap(lockedCharacters);
     let totalAssignedChars = 0;
     let mw20Covered = 0;
     let timeOverlapRuns = 0;
@@ -4931,7 +5196,9 @@ function computeMultiBossPlans(maxPlans = 16) {
           if (a.member.isPug) {
             pugItems.push(a);
           } else {
-            usedHumanIds.add(a.member.baseMemberId || a.member.id);
+            const memberId = a.member.baseMemberId || a.member.id;
+            usedHumanIds.add(memberId);
+            if (!r.noCommonTime) incrementUsedChar(assignedCharacters, memberId, a.classId);
             if (hasClassMw20(a.member, a.classId)) runHasMw20 = true;
           }
         });
@@ -4962,6 +5229,14 @@ function computeMultiBossPlans(maxPlans = 16) {
       mw20Covered,
       totalAssignedChars,
       usedHumanCount: usedHumanIds.size,
+      usedGuildCharacterCount: st.usedCharPairs.size,
+      unusedMembers: state.members.map(member => ({
+        member,
+        classIds: member.classes.filter(classId =>
+          eligibleClassesByMember.get(member.id)?.has(classId) &&
+          getCharUsedCount(assignedCharacters, member.id, classId) === 0
+        )
+      })).filter(({ classIds }) => classIds.length > 0),
       distinctDays: distinctDayLabels,
       timeOverlapCount: timeOverlapRuns
     };
@@ -5313,6 +5588,10 @@ function renderMultiBossPanel() {
         <button type="button" id="btnMultiBossClear" class="text-[11px] text-[var(--muted-foreground)] hover:text-rose-300 underline">清空</button>
       </div>
       <div class="grid grid-cols-2 gap-1.5">${bossStepperRows}</div>
+      <label class="inline-flex items-center gap-1.5 text-xs">
+        <input type="checkbox" id="multiBossCharacterCoverage" class="accent-amber-500" ${state.multiBossPrioritizeCharacterCoverage ? 'checked' : ''} />
+        優先排到更多角色
+      </label>
     </div>
     <div class="space-y-1.5 pt-1 border-t border-[var(--border)]">
       <div class="flex items-center justify-between gap-2">
@@ -5333,6 +5612,12 @@ function renderMultiBossPanel() {
     </p>
   `;
 
+  document.getElementById('multiBossCharacterCoverage').addEventListener('change', event => {
+    state.multiBossPrioritizeCharacterCoverage = event.target.checked;
+    state.selectedMultiPlanIdx = 0;
+    state.multiBossPugFilter = 'all';
+    renderAll();
+  });
   multiPanelEl.querySelectorAll('.mb-job-row').forEach(row => {
     row.addEventListener('click', (e) => {
       if (e.target && e.target.closest && e.target.closest('button, select')) return;
@@ -5386,14 +5671,18 @@ function renderMultiBossResults() {
   const container = document.getElementById('resultsContainer');
   if (!container) return;
 
-  const plans = computeMultiBossPlans(16);
+  const queue = getUnfilledMultiBossQueue();
+  const lockedRunCount = (state.multiBossQueue || []).length - queue.length;
+  const plans = computeMultiBossPlans(16, queue);
   state.multiBossPlans = plans;
   if (!plans || plans.length === 0) {
     state.multiBossResults = [];
     container.innerHTML = `
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 text-center space-y-2">
-        <p class="text-sm font-semibold text-[var(--foreground)]">目前多王排團清單為空</p>
-        <p class="text-xs text-[var(--muted-foreground)]">請於左上 STEP 1 的「🗂️ 多王排團」點擊各王「＋」新增團次，系統將自動計算最佳配置。</p>
+        <p class="text-sm font-semibold text-[var(--foreground)]">${lockedRunCount > 0 ? '指定團次已全部鎖定' : '目前多王排團清單為空'}</p>
+        <p class="text-xs text-[var(--muted-foreground)]">${lockedRunCount > 0
+          ? `已鎖定 ${lockedRunCount} 團，沒有待排團次。`
+          : '請於左上 STEP 1 的「🗂️ 多王排團」點擊各王「＋」新增團次，系統將自動計算最佳配置。'}</p>
       </div>
     `;
     return;
@@ -5502,8 +5791,9 @@ function renderMultiBossResults() {
             🗂️ 多王綜合排團結果（共 ${filteredPlans.length} 種組合方案｜每次排 ${activePlan.scheduled.length} 團｜✅ 滿編 ${activePlan.fullCount} 團${activePlan.incompleteCount > 0 ? `｜⚠️ 待補位 ${activePlan.incompleteCount} 團` : ''}）
           </h3>
           <p class="text-xs text-[var(--muted-foreground)]">
-            目前顯示：<strong>${state.showAllMultiBossPlans ? `全部 ${filteredPlans.length} 種方案比較` : `方案 #${state.selectedMultiPlanIdx + 1}`}</strong> ｜ 已分配 <strong>${activePlan.usedHumanCount} 位團員</strong> 共 <strong>${activePlan.totalAssignedChars} 隻角色</strong>（全程不重複使用同一角色）
+            目前顯示：<strong>${state.showAllMultiBossPlans ? `全部 ${filteredPlans.length} 種方案比較` : `方案 #${state.selectedMultiPlanIdx + 1}`}</strong> ｜ 已分配 <strong>${activePlan.usedHumanCount} 位團員／${activePlan.usedGuildCharacterCount} 隻公會角色</strong>${activePlan.pugCount > 0 ? ` ｜ 外找 ${activePlan.pugCount} 位` : ''}
           </p>
+          ${lockedRunCount > 0 ? `<p class="text-xs text-[var(--muted-foreground)]">已扣除 ${lockedRunCount} 團鎖定隊伍。</p>` : ''}
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button type="button" id="btnToggleMultiSortByDate" class="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25">
@@ -5528,9 +5818,12 @@ function renderMultiBossResults() {
       bossSeqCounter[res.boss.id] = (bossSeqCounter[res.boss.id] || 0) + 1;
       const bossRunIdx = bossSeqCounter[res.boss.id];
       const shortName = BOSS_SHORT_MAP[res.boss.id] || res.boss.name;
+      const emptyPartyText = res.boss.id === 'pap'
+        ? `目前無法成團，至少需 ${res.boss.minSize} 個角色。`
+        : `目前沒有符合條件的隊伍（缺 ${res.targetSize} 個席位）。`;
 
       const partiesHtml = res.parties.length === 0
-        ? `<div class="p-3 rounded-lg border border-dashed border-rose-500/40 bg-rose-500/10 text-xs text-rose-300">目前該時段剩餘可用角色為 0 人（全部角色已被前序團次或鎖定陣容佔用），需全數外找（缺 ${res.targetSize} 人）。</div>`
+        ? `<div class="p-3 rounded-lg border border-dashed border-rose-500/40 bg-rose-500/10 text-xs text-rose-300">${emptyPartyText}</div>`
         : `<div class="grid grid-cols-1 ${res.parties.length >= 2 ? 'lg:grid-cols-2' : ''} gap-3">
             ${res.parties.map((p, pIdx) => `
               <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 space-y-2">
@@ -5592,6 +5885,7 @@ function renderMultiBossResults() {
                 <span class="text-sm font-bold text-[var(--foreground)]">${shortName} 第 ${bossRunIdx} 團</span>
                 ${slotPillHtml}
                 ${overlapBadgeHtml}
+                <span class="text-[11px] text-[var(--muted-foreground)]">${res.allowPug ? '允許外找' : '僅公會成員'}</span>
                 <span class="px-2 py-0.5 rounded text-xs font-semibold ${res.isComplete ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-200 border border-rose-500/50'}">${res.statusText}</span>
                 ${res.mw20Missing ? `<span class="px-2 py-0.5 rounded text-xs bg-amber-500/15 text-amber-300 border border-amber-500/30">⚠️ 缺 🍁楓祝20</span>` : ''}
               </div>
@@ -5625,6 +5919,18 @@ function renderMultiBossResults() {
     const mwBadge = `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">🍁 楓祝20 ${plan.mw20Covered}/${plan.scheduled.length} 團</span>`;
 
     const isGlobalBest = state.multiBossPugFilter === 'all' && planIdx === 0;
+    const unusedCharacterCount = plan.unusedMembers.reduce((total, item) => total + item.classIds.length, 0);
+    const unusedMembersHtml = plan.unusedMembers.map(({ member, classIds }) => `
+      <li class="flex flex-wrap gap-x-2 gap-y-1">
+        <span class="font-semibold">${escapeHtml(member.name)}</span>
+        ${classIds.map(classId => {
+          const role = CLASS_MAP[classId]?.short || classId;
+          const name = getClassName(member, classId);
+          const label = name ? `${name}（${role}）` : role;
+          return `<span class="rounded border border-[var(--border)] px-1.5">${escapeHtml(label)} Lv.${getClassLevel(member, classId)}</span>`;
+        }).join('')}
+      </li>
+    `).join('');
     return `
       <div class="mb-plan-group bg-[var(--card)] border ${isGlobalBest ? 'border-amber-500/60' : 'border-[var(--border)]'} rounded-2xl p-4 space-y-3">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
@@ -5646,6 +5952,12 @@ function renderMultiBossResults() {
             </button>
           </div>
         </div>
+        <details class="rounded-lg border border-[var(--border)] p-2.5 text-xs" ${state.showAllMultiBossPlans ? '' : 'open'}>
+          <summary class="cursor-pointer font-semibold">未排到的角色（${plan.unusedMembers.length} 位團員／${unusedCharacterCount} 角）</summary>
+          ${unusedCharacterCount > 0
+            ? `<ul class="mt-2 space-y-1.5">${unusedMembersHtml}</ul>`
+            : '<p class="mt-2 text-[var(--muted-foreground)]">可排的角色都已有場次。</p>'}
+        </details>
         <div class="space-y-3">
           ${cardsHtml}
         </div>
@@ -5879,8 +6191,8 @@ function renderBossSelector() {
   const pugWrapEl = document.getElementById('pugClassSelectWrap');
   const pugCountEl = document.getElementById('pugCountSelect');
   const pugClassEl = document.getElementById('pugClassSelect');
-  if (allowPugEl) allowPugEl.checked = Boolean(ruleSource.allowPug);
-  if (pugWrapEl) pugWrapEl.classList.toggle('hidden', !ruleSource.allowPug);
+  if (allowPugEl) allowPugEl.checked = ruleSource.allowPug === true;
+  if (pugWrapEl) pugWrapEl.classList.toggle('hidden', ruleSource.allowPug !== true);
   if (pugCountEl) pugCountEl.value = String(ruleSource.pugCount || 'auto');
   if (pugClassEl) pugClassEl.value = String(ruleSource.pugClass || 'auto');
 
@@ -6724,7 +7036,7 @@ function formatDiscordBossBlock(boss, slotKey, slotLabel, parties, extra = {}) {
       .sort((a, b) => (b.level || getClassLevel(b.member, b.classId)) - (a.level || getClassLevel(a.member, a.classId)));
     const pugItems = asn.filter(a => a.member.isPug);
     const partyPrefix = partyList.length > 1 ? `第 ${pIdx + 1} 隊 ` : '';
-    lines.push(`**👥 ${partyPrefix}隊員（${guildItems.length}/${targetPerParty} 人）**`);
+    lines.push(`**👥 ${partyPrefix}公會角色（${guildItems.length}/${targetPerParty} 角）**`);
 
     guildItems.forEach(item => {
       const cMeta = DISCORD_CLASS_META[item.classId] || { icon: '⚔️', short: item.classObj?.short || item.classId };
@@ -6758,6 +7070,9 @@ function formatDiscordBossBlock(boss, slotKey, slotLabel, parties, extra = {}) {
   const warnings = [];
   const allAsn = partyList.flatMap(p => p.assignment || []);
   if (boss?.id === 'zakum') {
+    if (allAsn.some(a => !a.member.isPug && (a.level || getClassLevel(a.member, a.classId)) < ZAKUM_EXP_MIN_LEVEL)) {
+      warnings.push('Lv.125～134 的角色可打寶，無經驗');
+    }
     const singleTargetCount = allAsn.filter(a => a.classObj && !a.classObj.hasAoe).length;
     if (singleTargetCount >= 4) {
       warnings.push('單體職業太多（4 位以上），炎魔建議多帶多體');
@@ -6779,8 +7094,16 @@ function formatDiscordBossBlock(boss, slotKey, slotLabel, parties, extra = {}) {
 function formatMultiBossPlanDiscord(plan, orderedEntries) {
   const weekInfo = getTaiwanArtaleWeekInfo();
   const list = orderedEntries || (plan.scheduled || []).map((res, idx) => ({ res, origIdx: idx }));
-  const completedRuns = list.filter(({ res }) => (res.parties || []).length > 0);
-  const failedRuns = list.filter(({ res }) => (res.parties || []).length === 0);
+  const completedRuns = [];
+  const failedRuns = [];
+  list.forEach(item => {
+    const { res } = item;
+    const parties = res.parties || [];
+    const canRun = res.boss?.id === 'pap'
+      ? !res.noCommonTime && parties.some(p => (p.assignment?.length || 0) >= res.boss.minSize)
+      : parties.length > 0;
+    (canRun ? completedRuns : failedRuns).push(item);
+  });
 
   const mentionIds = [];
   const seenMention = new Set();
@@ -6812,9 +7135,12 @@ function formatMultiBossPlanDiscord(plan, orderedEntries) {
     const bossMeta = DISCORD_BOSS_META[res.boss?.id] || { icon: '🎯', label: res.boss?.name || '突襲王' };
     const dt = resolveDiscordSlotDateTime(res.resolvedSlotKey || res.slotKey, res.slotLabel, weekInfo);
     const allAsn = (res.parties || []).flatMap(p => p.assignment || []);
-    const guildCount = allAsn.filter(a => !a.member.isPug).length;
-    const pugCount = allAsn.filter(a => a.member.isPug).length;
-    const countText = pugCount > 0 ? `${guildCount} 人・外找 ${pugCount}` : `${guildCount} 人`;
+    const guildAssignments = allAsn.filter(a => !a.member.isPug);
+    const guildCount = new Set(guildAssignments.map(a => a.member.baseMemberId || a.member.id)).size;
+    const pugCount = allAsn.length - guildAssignments.length;
+    const dualText = guildAssignments.length > guildCount ? `（${guildAssignments.length} 角）` : '';
+    const pugText = pugCount > 0 ? `・外找 ${pugCount}` : '';
+    const countText = `${guildCount} 位成員${dualText}${pugText}`;
     headerLines.push(`\`${dt.dateTimeText}\` ${bossMeta.icon} **${bossMeta.label}**　${countText}`);
   });
   headerLines.push('-# 時間為台灣時間｜要請假或有問題，請告訴管理員');
@@ -6834,7 +7160,13 @@ function formatMultiBossPlanDiscord(plan, orderedEntries) {
     failedRuns.forEach(({ res }) => {
       const bossMeta = DISCORD_BOSS_META[res.boss?.id] || { icon: '🎯', label: res.boss?.name || '突襲王' };
       failLines.push(`**${bossMeta.icon} ${bossMeta.label}**`);
-      failLines.push(`${res.slotLabel || '尚無共同時段'}：人數或必要職業不足（需 ${res.targetSize || 6} 人）`);
+      if (res.boss?.id === 'pap') {
+        const dt = resolveDiscordSlotDateTime(res.resolvedSlotKey || res.slotKey, res.slotLabel, weekInfo);
+        const reason = res.noCommonTime ? '尚無共同時段' : `未達成團門檻（至少需 ${res.boss.minSize} 個角色）`;
+        failLines.push(`${dt.dateTimeText}：${reason}`);
+      } else {
+        failLines.push(`${res.slotLabel || '尚無共同時段'}：人數或必要職業不足（需 ${res.targetSize || 6} 人）`);
+      }
     });
     blocks.push(failLines.join('\n'));
   }
@@ -7296,17 +7628,22 @@ function renderScheduleHeatmap() {
   const headerRow = `
     <thead>
       <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-        <th scope="col" class="w-28 p-2.5 font-semibold whitespace-nowrap">時段 ＼ 星期</th>
+        <th scope="col" class="w-28 p-2.5 font-semibold">時段</th>
         ${DAYS.map(d => `<th scope="col" class="p-2.5 font-semibold text-center">${d.label}</th>`).join('')}
       </tr>
     </thead>
   `;
 
   const boss = BOSSES.find(b => b.id === state.selectedBossId);
-  const bodyRows = PERIODS.map(period => {
+  const bodyRows = DAY_HOUR_SLOTS.map(hour => {
+    const startMin = hour * 60;
+    const endMin = startMin + 60;
+    const isOvernight = hour >= 24;
+    const displayHour = isOvernight ? hour - 24 : hour;
+    const periodLabel = `${formatHourLabel(displayHour)} ~ ${formatHourLabel(displayHour + 1)}`;
     const cells = DAYS.map(day => {
-      const slotKey = `${day.id}_${period.id}`;
-      const rawAvail = state.members.filter(m => isMemberAvailableForSlotKey(m, slotKey));
+      const slotKey = `${day.id}_r${startMin}_${endMin}`;
+      const rawAvail = state.members.filter(m => isMemberAvailableInTimeRange(m, day.id, startMin, endMin));
       const effectiveAvail = getEffectiveMembersForPlanning(rawAvail, boss)
         .map(m => ({
           ...m,
@@ -7315,7 +7652,10 @@ function renderScheduleHeatmap() {
         .filter(m => m.classes.length > 0);
       const count = effectiveAvail.length;
       const totalCharCount = effectiveAvail.reduce((sum, m) => sum + m.classes.length, 0);
-      const lockedLineupsHere = usage.activeLineups.filter(l => l.slotKey === slotKey);
+      const lockedLineupsHere = usage.activeLineups.filter(lineup => {
+        const slot = parseSlotKey(lineup.slotKey);
+        return slot?.dayId === day.id && slot.startMin < endMin && slot.endMin > startMin;
+      });
       const mw20Count = effectiveAvail.filter(m => m.classes.some(cid => hasClassMw20(m, cid))).length;
       const bsCount = effectiveAvail.filter(m => m.classes.includes('bs')).length;
       const bmCount = effectiveAvail.filter(m => m.classes.includes('bm')).length;
@@ -7329,7 +7669,7 @@ function renderScheduleHeatmap() {
        .filter(([, , cCount]) => cCount > 0);
 
       const isHt = state.selectedBossId === 'horntail';
-      const isClickable = rawAvail.length >= 3 || lockedLineupsHere.length > 0;
+      const isClickable = rawAvail.length > 0 || lockedLineupsHere.length > 0;
       let cellStyle = 'bg-[var(--background)] border-[var(--border)] opacity-30 cursor-not-allowed select-none';
       let badgeColor = 'text-[var(--muted-foreground)]';
       if (isHt) {
@@ -7370,7 +7710,7 @@ function renderScheduleHeatmap() {
       const CellCloseTag = isClickable ? 'button' : 'div';
       return `
         <td class="p-1.5 align-top">
-          <${CellTag} ${isClickable ? `data-day="${day.id}" data-period="${period.id}"` : ''} class="p-2.5 rounded-lg border transition w-full text-left space-y-1.5 overflow-hidden ${cellStyle}">
+          <${CellTag} ${isClickable ? `data-slot="${slotKey}"` : ''} class="p-2.5 rounded-lg border transition w-full text-left space-y-1.5 overflow-hidden ${cellStyle}">
             <div class="flex items-center justify-between gap-1">
               <span class="text-xs whitespace-nowrap truncate ${badgeColor}">${count > 0 ? `${count} 人 / ${totalCharCount} 角` : '0 人可用'}${isHt && count >= 12 ? ' (滿遠征)' : isHt && count >= 6 ? ' (滿1隊)' : ''}${lockedExcludedCount > 0 ? ` <span class="text-[10px] opacity-75">(${lockedExcludedCount}已排)</span>` : ''}</span>
             </div>
@@ -7401,7 +7741,10 @@ function renderScheduleHeatmap() {
 
     return `
       <tr class="border-b border-[var(--border)]">
-        <th scope="row" class="p-2.5 font-semibold text-left text-[var(--foreground)] whitespace-nowrap">${period.label}</th>
+        <th scope="row" class="p-2.5 font-semibold text-left text-[var(--foreground)]">
+          ${isOvernight ? '<span class="block text-[var(--muted-foreground)]">隔日</span>' : ''}
+          <span class="break-words">${periodLabel}</span>
+        </th>
         ${cells}
       </tr>
     `;
@@ -7411,10 +7754,14 @@ function renderScheduleHeatmap() {
 
   table.querySelectorAll('.heatmap-cell').forEach(cell => {
     cell.addEventListener('click', () => {
-      const dayId = cell.getAttribute('data-day');
-      const periodId = cell.getAttribute('data-period');
-      applyPreset(`${dayId}_${periodId}`);
+      const slotKey = cell.getAttribute('data-slot');
       switchTab('planner');
+      const activeJob = state.plannerMode === 'multi' ? getActiveMultiBossJob() : null;
+      if (activeJob) {
+        setMultiQueueItemSlot(activeJob.uid, slotKey);
+        return;
+      }
+      applyPreset(slotKey);
       renderAll();
     });
   });
@@ -7588,7 +7935,10 @@ function buildTimeSelectOptions(fromMin, toMin, defaultMin, stepMin = 15) {
   return opts.join('');
 }
 
-const DAY_HOUR_SLOTS = Array.from({ length: 24 }, (_, i) => 8 + i);
+const DAY_HOUR_SLOTS = Array.from(
+  { length: (DAY_SELECT_END_MIN - DAY_SELECT_START_MIN) / 60 },
+  (_, index) => DAY_SELECT_START_MIN / 60 + index
+);
 const openMemberDayDetails = new Set();
 
 function formatHourChipLabel(h) {
@@ -7647,7 +7997,7 @@ function renderMemberEditor() {
       </div>
 
       <div class="space-y-1.5">
-        <span class="text-xs text-[var(--muted-foreground)]">2. 設定各角色優先順位（可拖曳卡片 ⋮⋮ 或按「順位 ← →」調整 ①②③）、「角色名稱」、「主要職業 ★」、「楓祝 20 🍁」、「等級 Lv.」與「要打哪些王 ☑」（炎魔 135+、困拉 140+、龍王/樹王 160+/劍士聖魂拳霸閃雷刀賊155+/法師主教150+、蝴蝶王 170+）：</span>
+        <span class="text-xs text-[var(--muted-foreground)]">2. 設定各角色優先順位（可拖曳卡片 ⋮⋮ 或按「順位 ← →」調整 ①②③）、「角色名稱」、「主要職業 ★」、「楓祝 20 🍁」、「等級 Lv.」與「要打哪些王 ☑」（炎魔 125+，125～134 可打寶、無經驗。困拉 140+、龍王/樹王 160+/劍士聖魂拳霸閃雷刀賊155+/法師主教150+、蝴蝶王 170+）：</span>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${m.classes.map((cid, cIdx) => {
             const cObj = CLASS_MAP[cid];
@@ -7664,14 +8014,14 @@ function renderMemberEditor() {
             const orderBadge = circledNums[cIdx] || `${cIdx + 1}.`;
             const levelTag = formatClassLevelTagHtml(cid, lvl);
             return `
-              <div class="member-class-card p-2.5 rounded-lg border transition ${isMain ? 'border-amber-500/60 bg-amber-500/10' : 'border-[var(--border)] bg-[var(--card)]'} ${hasMultiClasses ? 'cursor-grab active:cursor-grabbing' : ''} space-y-2 overflow-hidden" ${hasMultiClasses ? 'draggable="true"' : ''} data-mid="${m.id}" data-cid="${cid}">
+              <div class="member-class-card min-w-0 p-2.5 rounded-lg border transition ${isMain ? 'border-amber-500/60 bg-amber-500/10' : 'border-[var(--border)] bg-[var(--card)]'} ${hasMultiClasses ? 'cursor-grab active:cursor-grabbing' : ''} space-y-2" ${hasMultiClasses ? 'draggable="true"' : ''} data-mid="${m.id}" data-cid="${cid}">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
-                  <div class="flex items-center gap-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-1 min-w-0">
                     ${hasMultiClasses ? '<span class="text-[var(--muted-foreground)] text-xs select-none" title="拖曳調整職業優先順序">⋮⋮</span>' : ''}
                     <span class="px-2 py-0.5 rounded text-xs border ${cObj?.badge || ''} font-semibold whitespace-nowrap shrink-0"><span class="opacity-80 mr-0.5">${orderBadge}</span>${cObj?.short || cid}</span>
                     ${hasMultiClasses ? `<span class="inline-flex items-center rounded border border-[var(--border)] bg-[var(--background)] overflow-hidden shrink-0"><span class="px-1.5 py-1 text-[11px] text-[var(--muted-foreground)] border-r border-[var(--border)] select-none" title="調整此角色在排團時的上場順位">順位</span><button type="button" data-mid="${m.id}" data-cid="${cid}" class="btn-editor-class-pri-up px-2 py-1 text-xs font-bold leading-none text-[var(--muted-foreground)] hover:text-amber-300 hover:bg-amber-500/10 disabled:opacity-25" ${cIdx === 0 ? 'disabled' : ''} title="提高上場順位（往前移）">←</button><button type="button" data-mid="${m.id}" data-cid="${cid}" class="btn-editor-class-pri-down px-2 py-1 text-xs font-bold leading-none text-[var(--muted-foreground)] hover:text-amber-300 hover:bg-amber-500/10 disabled:opacity-25 border-l border-[var(--border)]" ${cIdx === m.classes.length - 1 ? 'disabled' : ''} title="降低上場順位（往後移）">→</button></span>` : ''}
                   </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
+                  <div class="flex flex-wrap items-center gap-1.5 min-w-0">
                     <button type="button" data-mid="${m.id}" data-cid="${cid}" aria-pressed="${maxRuns === 2 ? 'true' : 'false'}" class="btn-toggle-max-runs px-2 py-0.5 rounded text-xs border transition whitespace-nowrap shrink-0 ${
                       maxRuns === 2
                         ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400 font-bold'
@@ -7704,10 +8054,10 @@ function renderMemberEditor() {
                     <span class="text-xs text-[var(--muted-foreground)] whitespace-nowrap">Lv.</span>
                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-mid="${m.id}" data-cid="${cid}" value="${lvl}" class="member-class-level-input w-16 px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] focus:border-amber-400 focus:outline-none text-sm font-bold text-[var(--foreground)] text-center" />
                   </div>
-                  <span data-level-tag="${m.id}_${cid}" class="text-[11px] whitespace-nowrap truncate">${levelTag}</span>
+                  <span data-level-tag="${m.id}_${cid}" class="min-w-0 break-words text-[11px]">${levelTag}</span>
                 </div>
                 <div class="pt-1.5 border-t border-[var(--border)] space-y-1">
-                  <div class="flex items-center justify-between gap-1">
+                  <div class="flex flex-wrap items-center justify-between gap-1">
                     <span class="text-[11px] text-[var(--muted-foreground)]">🎯 此角色要打的王：</span>
                     <button type="button" data-mid="${m.id}" data-cid="${cid}" class="btn-toggle-all-class-bosses text-[11px] text-amber-400 hover:underline">
                       ${allBossesChecked ? '取消全選' : '全選全王'}
@@ -9117,6 +9467,7 @@ function parseRaidRegistrationCsv(rawText) {
         mainClass: null,
         explicitMainSet: false,
         classLevels: {},
+        classNames: {},
         classBosses: {},
         classMw20: {},
         preferredClass: null,
@@ -9134,6 +9485,7 @@ function parseRaidRegistrationCsv(rawText) {
       entry.classes.push(cid);
     }
     entry.classLevels[cid] = Math.max(entry.classLevels[cid] || 0, level);
+    if (charName) entry.classNames[cid] = charName;
     entry.classBosses[cid] = bosses;
     if (mw20) entry.classMw20[cid] = true;
 
@@ -9171,6 +9523,7 @@ function parseRaidRegistrationCsv(rawText) {
     classes: entry.classes,
     mainClass: entry.mainClass || entry.classes[0],
     classLevels: entry.classLevels,
+    classNames: entry.classNames,
     classBosses: entry.classBosses,
     classMw20: entry.classMw20,
     preferredClass: entry.mainClass || entry.classes[0],
