@@ -426,3 +426,132 @@ test('Papulatus prefers four guild players over filling six slots with four gues
   assert.equal(output[0], 4);
   assert.match(output[1], /^sun/);
 });
+
+test('a completed Papulatus and Zakum schedule can swap guild characters in place', () => {
+  const output = run(`
+    const characters = {
+      Coal: { nl: 168, bm: 159, bs: 153 }, Huang: { nl: 172, bm: 169, bs: 142 },
+      Star: { bs: 138, bm: 163, mm: 168 }, Strawberry: { cors: 132, bs: 166, il: 160 },
+      Cat: { bm: 102 }, Deji: { nl: 162 }, Ann: { il: 153 }, Autumn: { fw: 125 },
+      Protean: { dk: 168 }, Wang: { nl: 166 }
+    };
+    state.members = Object.entries(characters).map(([id, classLevels]) => ({
+      id, name: id, classes: Object.keys(classLevels), mainClass: Object.keys(classLevels)[0], classLevels,
+      classBosses: Object.fromEntries(Object.keys(classLevels).map(cid => [cid, ['pap', 'krexel', 'zakum']])),
+      classMw20: ['Coal', 'Deji', 'Wang'].includes(id) ? { nl: true } : {}
+    }));
+    const queue = [
+      { bossId: 'pap', slotKey: 'mon_r1320_1440' },
+      { bossId: 'krexel', slotKey: 'fri_r1320_1440' },
+      { bossId: 'zakum', slotKey: 'sun_r1200_1380' }
+    ];
+    const lineups = [
+      ['Huang:bm', 'Coal:nl', 'Huang:bs', 'Star:bs', 'Strawberry:cors', 'Cat:bm'],
+      ['Huang:nl', 'Protean:dk', 'Star:mm', 'Wang:nl', 'Strawberry:il', 'Coal:bs'],
+      ['Strawberry:bs', 'Star:bm', 'Deji:nl', 'Coal:bm', 'Ann:il', 'Autumn:fw']
+    ];
+    const scheduled = queue.map((job, index) => {
+      const boss = BOSSES.find(b => b.id === job.bossId);
+      const rules = createDefaultRulesForBoss(boss);
+      const assignment = lineups[index].map((pair, seat) => {
+        const [id, classId] = pair.split(':');
+        const member = state.members.find(m => m.id === id);
+        return { member, classId, classObj: CLASS_MAP[classId], level: member.classLevels[classId],
+          isDualPrimary: index === 0 && seat === 0, isDualSecondary: index === 0 && seat === 2 };
+      });
+      const parties = [withBossRuleState(boss, () => scoreAssignment(assignment, boss), rules)];
+      return { boss, parties, resolvedSlotKey: job.slotKey, ...analyzeMissingForMultiBoss(parties, boss, rules) };
+    });
+    const originalTree = scheduled[1].parties;
+    const snapshot = () => scheduled.map(run => ({
+      slot: run.resolvedSlotKey,
+      roster: run.parties[0].assignment.map(a => a.member.id + ':' + a.classId)
+    }));
+    const before = snapshot();
+    queue[0].memberPrefs = { Coal: { lockedClass: 'nl' } };
+    swapPapulatusAndZakumCharacters(scheduled, queue);
+    const locked = snapshot();
+    delete queue[0].memberPrefs;
+    swapPapulatusAndZakumCharacters(scheduled, queue);
+    const autoQueue = queue.map((job, index) => ({
+      ...job, uid: job.bossId, slotKey: 'custom',
+      customMemberIds: [...new Set(lineups[index].map(pair => pair.split(':')[0]))]
+    }));
+    const slots = [
+      ['mon', ['h22', 'h23']], ['fri', ['h22', 'h23']], ['sun', ['h20', 'h21', 'h22']]
+    ];
+    state.members.forEach(member => {
+      member.note = member.id === 'Huang' ? '可雙開' : '';
+      member.slots = Object.fromEntries(slots.filter((_, index) =>
+        autoQueue[index].customMemberIds.includes(member.id)
+      ));
+    });
+    const plan = computeMultiBossPlans(1, autoQueue)[0];
+    JSON.stringify({ before, locked, after: snapshot(), sameTree: scheduled[1].parties === originalTree,
+      firstPlan: plan.scheduled.map(entry => entry.parties[0].assignment.find(a => a.member.id === 'Coal')?.classId),
+      firstPlanGuests: plan.pugCount });
+  `);
+  const { before, locked, after, sameTree, firstPlan, firstPlanGuests } = JSON.parse(output);
+  assert.deepEqual(firstPlan, ['bm', 'bs', 'nl']);
+  assert.equal(firstPlanGuests, 0);
+  assert.deepEqual(locked, before);
+  assert.equal(sameTree, true);
+  before[0].roster[1] = 'Coal:bm';
+  before[2].roster[3] = 'Coal:nl';
+  assert.deepEqual(after, before);
+});
+
+test('the first plan reserves flexible Papulatus seats when all three raids can be guild-only', () => {
+  const output = run(`
+    const data = [
+      ['Autumn', 'fw125', 'mon20 sun14-16 sun20', 'hpap,zakum'],
+      ['Deji', 'nl162 hero152 bs140', 'sun14-16 sun20', 'krexel,zakum,pap', 'nl', true],
+      ['Cat', 'bm102', 'mon20 sun20', 'pap'],
+      ['Protean', 'dk168', 'mon20 fri22 sat22', 'krexel'],
+      ['Coal', 'nl168 dk168 bm159 bs153', 'mon20 thu20 fri22 sat22 sun20', 'horntail,epinea,krexel,hpap,zakum,pap', 'nl', true],
+      ['Huang', 'nl172 bm169 bs142', 'mon22 tue22 wed22 thu22 fri22 sat22', 'horntail,epinea,krexel,hpap,zakum,pap', '', true],
+      ['Strawberry', 'bs166 il160 cors132', 'mon20 tue20 wed20 thu20 fri20 sat20 sun20', 'horntail,krexel,zakum,pap'],
+      ['Ann', 'il153', 'sat14-16 sat20-22 sun14-16 sun20-22', 'krexel,zakum,pap'],
+      ['Star', 'mm168 bm163 bs138', 'mon20 tue20 wed20 thu14-16 fri20 sat14-16 sat20 sun14-16 sun20', 'horntail,krexel,zakum,pap', 'mm', true],
+      ['Wang', 'nl166', 'mon22 fri20 sat20 sun20', 'krexel,hpap', 'nl']
+    ];
+    state.members = data.map(([id, characters, availability, bosses, mw20, dual]) => {
+      const classLevels = Object.fromEntries(characters.split(' ').map(character => [
+        character.slice(0, -3), Number(character.slice(-3))
+      ]));
+      const classes = Object.keys(classLevels);
+      const slots = Object.fromEntries(DAYS.map(day => [day.id, []]));
+      for (const time of availability.split(' ')) {
+        const day = time.slice(0, 3);
+        const [start, end = 23] = time.slice(3).split('-').map(Number);
+        for (let hour = start; hour <= end; hour++) slots[day].push('h' + hour);
+      }
+      return {
+        id, name: id, classes, classLevels, slots, mainClass: classes[0], preferredClass: classes[0],
+        classBosses: Object.fromEntries(classes.map(cid => [cid, id === 'Coal' && cid === 'dk' ? [] : bosses.split(',')])),
+        classMw20: mw20 ? { [mw20]: true } : {}, note: dual ? '可雙開' : ''
+      };
+    });
+    const queue = [['pap', 'mon_r1320_1440'], ['krexel', 'fri_r1320_1440'], ['zakum', 'sun_r1200_1380']]
+      .map(([bossId, slotKey]) => ({ uid: bossId, bossId, slotKey }));
+    const autoQueue = queue.map(job => ({
+      ...job, slotKey: 'custom', customMemberIds: state.members.map(member => member.id)
+    }));
+    JSON.stringify([queue, autoQueue].map(jobs => {
+      const plan = computeMultiBossPlans(16, jobs)[0];
+      return {
+        guests: plan.pugCount, characters: plan.usedGuildCharacterCount, overlaps: plan.timeOverlapCount,
+        runs: plan.scheduled.map(entry => [
+          entry.boss.id, entry.resolvedSlotKey,
+          entry.parties[0].assignment.map(a => (a.member.baseMemberId || a.member.id) + ':' + a.classId).sort()
+        ])
+      };
+    }));
+  `);
+  const expected = { guests: 0, characters: 18, overlaps: 0, runs: [
+    ['pap', 'mon_r1320_1440', ['Cat:bm', 'Coal:bm', 'Huang:bm', 'Huang:bs', 'Star:bs', 'Strawberry:cors']],
+    ['krexel', 'fri_r1320_1440', ['Coal:bs', 'Huang:nl', 'Protean:dk', 'Star:mm', 'Strawberry:il', 'Wang:nl']],
+    ['zakum', 'sun_r1200_1380', ['Ann:il', 'Autumn:fw', 'Coal:nl', 'Deji:nl', 'Star:bm', 'Strawberry:bs']]
+  ] };
+  assert.deepEqual(JSON.parse(output), [expected, expected]);
+});

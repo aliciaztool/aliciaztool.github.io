@@ -4646,9 +4646,97 @@ function balancePapulatusLineups(scheduled, queue) {
   return scheduled;
 }
 
+function countZakumMainCharactersSharedWithPapulatus(scheduled) {
+  const papulatusMembers = new Set(scheduled.filter(run => run.boss.id === 'pap')
+    .flatMap(run => run.parties.flatMap(party => party.assignment))
+    .filter(item => !item.member.isPug && item.classId !== item.member.mainClass)
+    .map(item => item.member.baseMemberId || item.member.id));
+  const zakumMainMembers = new Set(scheduled.filter(run => run.boss.id === 'zakum')
+    .flatMap(run => run.parties.flatMap(party => party.assignment))
+    .filter(item => !item.member.isPug && item.classId === item.member.mainClass)
+    .map(item => item.member.baseMemberId || item.member.id)
+    .filter(id => papulatusMembers.has(id)));
+  return zakumMainMembers.size;
+}
+
+function swapPapulatusAndZakumCharacters(scheduled, queue) {
+  const swapRuns = scheduled.map((entry, index) => ({ entry, job: queue[index] }))
+    .filter(({ entry }) =>
+      ['pap', 'zakum'].includes(entry.boss.id) && entry.isComplete &&
+      !entry.noCommonTime && !entry.timeOverlapConflict && entry.parties.length === 1
+    );
+  const papRuns = swapRuns.filter(({ entry }) => entry.boss.id === 'pap');
+  const zakumRuns = swapRuns.filter(({ entry }) => entry.boss.id === 'zakum');
+
+  function replaceCharacter(run, item, classId, level) {
+    const { boss, parties } = run.entry;
+    const rules = run.job.rules || createDefaultRulesForBoss(boss);
+    const member = state.members.find(candidate => candidate.id === item.member.id);
+    if (!member?.classes.includes(classId)) return null;
+    const pref = getJobMemberPref(run.job, member);
+    if (pref.lockedClass || pref.manualPref) return null;
+    if (!isClassAllowedForMember({ ...member, ...pref }, classId, boss)) return null;
+
+    const assignment = parties[0].assignment.map(current => current === item
+      ? { ...item, classId, classObj: CLASS_MAP[classId], level }
+      : current);
+    const party = withBossRuleState(boss, () => scoreAssignment(assignment, boss), rules);
+    if (!party) return null;
+    const missing = analyzeMissingForMultiBoss([party], boss, rules);
+    if (!missing.isComplete || (missing.mw20Missing && !run.entry.mw20Missing)) return null;
+    return { parties: [party], ...missing };
+  }
+
+  for (const zakum of zakumRuns) {
+    for (const pap of papRuns) {
+      for (const zakumItem of zakum.entry.parties[0].assignment) {
+        if (zakumItem.member.isPug || zakumItem.isDualPrimary || zakumItem.isDualSecondary) continue;
+        const papItem = pap.entry.parties[0].assignment.find(item =>
+          item.member.id === zakumItem.member.id && !item.isDualPrimary && !item.isDualSecondary
+        );
+        if (!papItem || papItem.level <= zakumItem.level) continue;
+
+        const nextZakum = replaceCharacter(zakum, zakumItem, papItem.classId, papItem.level);
+        if (!nextZakum || nextZakum.parties[0].score <= zakum.entry.parties[0].score) continue;
+        const nextPap = replaceCharacter(pap, papItem, zakumItem.classId, zakumItem.level);
+        if (!nextPap) continue;
+        Object.assign(zakum.entry, nextZakum);
+        Object.assign(pap.entry, nextPap);
+      }
+    }
+  }
+}
+
 function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(), {
   prioritizeCharacterCoverage = true
 } = {}) {
+  const plans = searchMultiBossPlans(maxPlans, queue, prioritizeCharacterCoverage);
+  const firstPlan = plans[0];
+  const papIndex = queue.findIndex(job => job.bossId === 'pap');
+  const zakumIndex = queue.findIndex(job => job.bossId === 'zakum');
+  if (!prioritizeCharacterCoverage || !firstPlan || firstPlan.pugCount === 0 ||
+      queue.length > 4 || new Set(queue.map(job => job.bossId)).size !== queue.length ||
+      papIndex === -1 || zakumIndex === -1 || papIndex === queue.length - 1) return plans;
+
+  // Save flexible Papulatus seats for the guild characters left after filling the other bosses.
+  const papLast = queue.filter((_, index) => index !== papIndex);
+  papLast.push(queue[papIndex]);
+  const alternatives = searchMultiBossPlans(maxPlans, papLast, prioritizeCharacterCoverage);
+  const alternative = alternatives[0];
+  if (!alternative || alternative.pugCount >= firstPlan.pugCount ||
+      alternative.fullCount < firstPlan.fullCount ||
+      alternative.timeOverlapCount > firstPlan.timeOverlapCount ||
+      alternative.usedGuildCharacterCount < firstPlan.usedGuildCharacterCount ||
+      alternative.usedHumanCount < firstPlan.usedHumanCount) return plans;
+
+  const bossOrder = new Map(queue.map((job, index) => [job.bossId, index]));
+  for (const plan of alternatives) {
+    plan.scheduled.sort((a, b) => bossOrder.get(a.boss.id) - bossOrder.get(b.boss.id));
+  }
+  return alternatives;
+}
+
+function searchMultiBossPlans(maxPlans, queue, prioritizeCharacterCoverage) {
   if (queue.length === 0) return [];
   const prioritizeGuildPlayers = queue.some(job => GUILD_PLAYER_TARGETS[job.bossId]);
   const preferGuildKrexelMagePairs = queue.filter(job => job.bossId === 'krexel').length >= 2;
@@ -5088,6 +5176,9 @@ function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(
       dualBoxCount,
       nonPapGuildCharacters,
       papBishopPenalty: getPapulatusBishopPenalty(st.scheduled),
+      zakumMainWithPapulatusAlt: prioritizeCharacterCoverage
+        ? countZakumMainCharactersSharedWithPapulatus(st.scheduled)
+        : 0,
       timeOverlapCount: st.timeOverlapCount || 0,
       sameDayConflictCount: st.sameDayConflictCount || 0,
       priorityCoveredCount: st.priorityCoveredCount || 0,
@@ -5138,6 +5229,7 @@ function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(
     (a.pugCount - b.pugCount) ||
     (a.papBishopPenalty - b.papBishopPenalty) ||
     (a.dualBoxCount - b.dualBoxCount) ||
+    (b.zakumMainWithPapulatusAlt - a.zakumMainWithPapulatusAlt) ||
     (b.st.totalRank - a.st.totalRank)
   );
 
@@ -5192,6 +5284,7 @@ function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(
     scheduled.forEach((entry, idx) => {
       fillMultiBossAutoRecruitment(entry, queue[idx].rules || createDefaultRulesForBoss(entry.boss));
     });
+    if (prioritizeCharacterCoverage) swapPapulatusAndZakumCharacters(scheduled, queue);
     const fullCount = scheduled.filter(r => r.isComplete).length;
 
     const pugItems = [];
