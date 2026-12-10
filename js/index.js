@@ -62,7 +62,7 @@ function renderClassesDirectory() {
       return `
         <div class="rounded-xl bg-[var(--background)] border ${isCygnus ? 'border-purple-500/35' : 'border-[var(--border)]'} p-3.5 flex flex-col justify-between gap-3 hover:border-slate-500 transition">
           <div class="flex items-start gap-3">
-            <img src="${escapeHtml(profData?.emblemUrl || '')}" alt="" width="64" height="44" loading="lazy" onerror="this.src='${FALLBACK_ICON_SVG}'" style="--job-color: ${escapeHtml(meta.color || profData?.themeColor || '#d98a1f')}" class="prof-emblem-banner w-16 h-11 rounded-lg border border-[var(--border)] object-cover object-right shrink-0" />
+            <img src="${escapeHtml(profData?.emblemUrl || '')}" alt="" width="64" height="44" loading="lazy" onerror="this.src='${FALLBACK_ICON_SVG}'" style="--job-color: ${escapeHtml(meta.color || profData?.themeColor || '#d98a1f')}" class="prof-emblem-banner w-16 h-11 aspect-[16/11] rounded-lg border border-[var(--border)] object-cover object-right shrink-0" />
             <div class="min-w-0 flex-1 space-y-1">
               <div class="text-sm font-bold text-[var(--foreground)] truncate">${escapeHtml(meta.profKey)}</div>
               <div class="flex flex-wrap gap-1 text-[10px] font-semibold">${badgesHtml}</div>
@@ -76,10 +76,14 @@ function renderClassesDirectory() {
       `;
     }).join('');
 
+    const gridClass = isCygnus
+      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3'
+      : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3';
+
     return `
       <div class="space-y-2">
         <h3 class="text-xs font-bold uppercase tracking-wider ${isCygnus ? 'text-purple-300' : 'text-[var(--muted-foreground)]'} px-1">${isCygnus ? '👑 ' : ''}${escapeHtml(groupName)}系列</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${cards}</div>
+        <div class="${gridClass}">${cards}</div>
       </div>
     `;
   }).join('');

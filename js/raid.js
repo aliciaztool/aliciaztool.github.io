@@ -6423,15 +6423,15 @@ function renderLockedLineupsPanel() {
           const isEnabled = l.enabled !== false;
           const lockedMwCount = (l.members || []).filter(item => !item.isPug && getLockedMemberHasMw20(item)).length;
           return `
-            <div class="p-3.5 rounded-xl border ${isEnabled ? 'border-rose-500/40 bg-[var(--background)]' : 'border-[var(--border)] bg-[var(--background)] opacity-60'} space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 flex-1 min-w-[200px]">
-                  <span class="px-2 py-0.5 rounded text-xs font-bold ${isEnabled ? 'bg-rose-500/25 text-rose-200 border border-rose-400/50' : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]'}">
+            <div class="p-3.5 rounded-xl border ${isEnabled ? 'border-rose-500/40 bg-[var(--background)]' : 'border-[var(--border)] bg-[var(--background)] opacity-60'} space-y-2.5 min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                <div class="flex items-center gap-2 flex-1 min-w-0 sm:min-w-[200px]">
+                  <span class="px-2 py-0.5 rounded text-xs font-bold shrink-0 ${isEnabled ? 'bg-rose-500/25 text-rose-200 border border-rose-400/50' : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]'}">
                     #${idx + 1}
                   </span>
-                  <input type="text" data-lock-id="${l.id}" value="${escapeHtml(l.title)}" class="locked-title-input px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-xs font-bold text-[var(--foreground)] flex-1" title="可點擊修改團名備註" />
+                  <input type="text" data-lock-id="${l.id}" value="${escapeHtml(l.title)}" class="locked-title-input min-w-0 px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-xs font-bold text-[var(--foreground)] flex-1" title="可點擊修改團名備註" />
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                   <button data-lock-id="${l.id}" class="btn-toggle-lock-enabled px-2 py-1 rounded text-xs border transition ${
                     isEnabled
                       ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 font-semibold'

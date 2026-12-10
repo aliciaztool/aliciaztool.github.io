@@ -296,9 +296,10 @@ function renderProfessionSelector() {
       const jobColor = m.color || profV2?.themeColor || '#d98a1f';
       return `
         <button type="button" data-select-prof="${escapeHtml(m.slug)}" data-active="${isActive ? 'true' : 'false'}" style="--job-color: ${escapeHtml(jobColor)}" class="prof-tile relative overflow-hidden w-full min-h-[54px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--border)] text-left transition">
-          <img src="${escapeHtml(emblem)}" alt="" width="112" height="54" loading="lazy" onerror="this.src='${FALLBACK_ICON_SVG}'" class="prof-tile-img absolute right-0 top-0 h-full w-24 sm:w-28 object-cover object-right pointer-events-none select-none" />
+          <img src="${escapeHtml(emblem)}" alt="" width="112" height="54" loading="lazy" onerror="this.src='${FALLBACK_ICON_SVG}'" class="prof-tile-img absolute right-0 top-0 h-full w-16 sm:w-24 md:w-28 object-cover object-right pointer-events-none select-none" />
           <span aria-hidden="true" class="prof-tile-scrim absolute inset-0 pointer-events-none"></span>
-          <span class="relative z-10 text-xs font-bold leading-tight text-white drop-shadow truncate max-w-[64%]">${escapeHtml(m.shortName)}</span>
+          <span class="relative z-10 text-xs font-bold leading-tight text-white drop-shadow truncate max-w-[74%] sm:max-w-[64%]">${escapeHtml(m.shortName)}</span>
+          ${isActive ? '<span aria-hidden="true" class="relative z-10 inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold shrink-0 shadow">✓</span>' : ''}
         </button>
       `;
     }).join('');
@@ -335,18 +336,31 @@ function renderSimulatorView() {
   } else if (state.version === 'v2') {
     verBadge.textContent = '⚡ V2 平衡改版後（最新技能樹）';
     verBadge.className = 'px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-    btnV2.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/25 text-emerald-200 border border-emerald-500/40 transition';
-    btnV1.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+    btnV2.setAttribute('aria-pressed', 'true');
+    btnV1.setAttribute('aria-pressed', 'false');
+    btnV2.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-600 text-white border border-emerald-500 shadow-sm transition';
+    btnV1.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:border-amber-500/60 transition';
   } else {
     verBadge.textContent = '🕰️ V1 改版前（舊版對照）';
     verBadge.className = 'px-2 py-0.5 rounded text-xs font-semibold bg-slate-700/60 text-slate-200 border border-slate-600';
-    btnV1.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/25 text-amber-200 border border-amber-500/40 transition';
-    btnV2.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+    btnV1.setAttribute('aria-pressed', 'true');
+    btnV2.setAttribute('aria-pressed', 'false');
+    btnV1.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] border border-[var(--primary)] shadow-sm transition';
+    btnV2.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:border-emerald-500/60 transition';
   }
 
   document.getElementById('charLevelInput').value = state.level;
   document.getElementById('charLevelRange').value = state.level;
   document.getElementById('toggleShowDeleted').checked = state.showDeleted;
+
+  document.querySelectorAll('.quick-lvl-btn').forEach(btn => {
+    const lvl = Number(btn.getAttribute('data-quick-lvl'));
+    const isMatched = state.level === lvl;
+    btn.setAttribute('aria-pressed', isMatched ? 'true' : 'false');
+    btn.className = isMatched
+      ? 'quick-lvl-btn px-2 py-0.5 rounded text-[11px] font-bold bg-[var(--primary)] text-[var(--primary-foreground)] border border-[var(--primary)] shadow-sm transition'
+      : 'quick-lvl-btn px-2 py-0.5 rounded text-[11px] bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:border-amber-500/60 transition';
+  });
 
   const totalSp = calculateTotalSp(profData, state.level);
   const spentSp = getTotalSpentSp(profData);
@@ -511,12 +525,12 @@ function renderSimulatorView() {
           <!-- Row 2: Controls (aligned on exact same Y axis) -->
           <div class="flex items-center justify-between gap-1.5">
             <div class="flex items-center gap-1">
-              <button type="button" data-skill-dec="${escapeHtml(skill.id)}" ${canDec ? '' : 'disabled'} aria-label="減少 ${escapeHtml(skill.name)} 等級" class="w-7 h-7 rounded-md bg-[var(--card)] border border-[var(--border)] text-sm font-bold disabled:opacity-35 hover:border-amber-400 transition">-</button>
-              <input type="number" min="0" max="${skill.maxLevel}" value="${curLv}" data-skill-input="${escapeHtml(skill.id)}" ${isDeleted ? 'disabled' : ''} aria-label="${escapeHtml(skill.name)} 技能等級" class="w-12 h-7 rounded-md bg-[var(--card)] border border-[var(--border)] text-center text-xs font-bold tabular-nums text-amber-300" />
-              <button type="button" data-skill-inc="${escapeHtml(skill.id)}" ${canInc ? '' : 'disabled'} aria-label="增加 ${escapeHtml(skill.name)} 等級" class="w-7 h-7 rounded-md bg-[var(--card)] border border-[var(--border)] text-sm font-bold disabled:opacity-35 hover:border-amber-400 transition">+</button>
+              <button type="button" data-skill-dec="${escapeHtml(skill.id)}" ${canDec ? '' : 'disabled'} aria-label="減少 ${escapeHtml(skill.name)} 等級" class="w-8 h-8 rounded-md bg-[var(--card)] border border-[var(--border)] text-sm font-bold disabled:opacity-35 hover:border-amber-400 transition">-</button>
+              <input type="number" min="0" max="${skill.maxLevel}" value="${curLv}" data-skill-input="${escapeHtml(skill.id)}" ${isDeleted ? 'disabled' : ''} aria-label="${escapeHtml(skill.name)} 技能等級" class="w-14 h-8 rounded-md bg-[var(--card)] border border-[var(--border)] text-center text-xs font-bold tabular-nums text-amber-300" />
+              <button type="button" data-skill-inc="${escapeHtml(skill.id)}" ${canInc ? '' : 'disabled'} aria-label="增加 ${escapeHtml(skill.name)} 等級" class="w-8 h-8 rounded-md bg-[var(--card)] border border-[var(--border)] text-sm font-bold disabled:opacity-35 hover:border-amber-400 transition">+</button>
               <span class="text-xs text-[var(--muted-foreground)] ml-1 tabular-nums">/ ${skill.maxLevel}</span>
             </div>
-            <button type="button" data-skill-max="${escapeHtml(skill.id)}" ${canMax ? '' : 'disabled'} class="px-2.5 h-7 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-semibold disabled:opacity-30 hover:bg-amber-500/30 transition">點滿</button>
+            <button type="button" data-skill-max="${escapeHtml(skill.id)}" ${canMax ? '' : 'disabled'} class="px-2.5 h-8 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-semibold disabled:opacity-30 hover:bg-amber-500/30 transition">點滿</button>
           </div>
 
           <!-- Row 3: Footer + Expandable description -->
@@ -557,7 +571,7 @@ function renderSimulatorView() {
             <span class="text-xs font-semibold text-amber-300 tabular-nums">本轉已配點：${stageSpent} / 總上限 ${stageMaxSum}</span>
           </div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
           ${cardsHtml}
         </div>
       </section>
@@ -762,7 +776,7 @@ function renderPanelWidget(panel, panelKey) {
         </div>
       </div>
       ${isSingleLevel ? '' : `<input type="range" min="${from}" max="${to}" value="${selectedLv}" data-panel-slider="${escapeHtml(panelKey)}" aria-label="${escapeHtml(panel.title || '等級')}滑桿" class="w-full cursor-pointer accent-amber-500" />`}
-      <div class="overflow-x-auto">
+      <div class="scroll-table-wrap rounded-lg" tabindex="0" role="region" aria-label="${escapeHtml(panel.title || '各等級數值')}對照表">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="text-[11px] text-[var(--muted-foreground)]">
@@ -798,7 +812,7 @@ function renderPatchSkillCardContent(ps, keyPrefix) {
   ` : '';
 
   const changesHtml = (ps.changes || []).length > 0 ? `
-    <div class="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--background)]/70">
+    <div class="scroll-table-wrap rounded-xl border border-[var(--border)] bg-[var(--background)]/70" tabindex="0" role="region" aria-label="${escapeHtml(ps.name)}調整項目對照表">
       <table class="w-full text-left border-collapse text-xs">
         <thead>
           <tr class="bg-slate-900/70 text-[11px] text-[var(--muted-foreground)]">
@@ -900,7 +914,7 @@ function renderPatchOverviewView() {
 
   document.getElementById('patchFilterPills').innerHTML = filters.map(f => {
     const active = state.patchFilter === f.id;
-    return `<button type="button" data-patch-filter="${f.id}" class="px-3 py-1 rounded-lg text-xs font-semibold border transition ${active ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">${escapeHtml(f.label)}</button>`;
+    return `<button type="button" data-patch-filter="${f.id}" aria-pressed="${active ? 'true' : 'false'}" class="px-3 py-1 rounded-lg text-xs font-semibold border transition ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'}">${escapeHtml(f.label)}</button>`;
   }).join('');
 
   const filtered = allSkills.filter(matchesPatchFilter);

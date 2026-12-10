@@ -41,10 +41,19 @@ dialog::backdrop {
   }
 }
 
+.party-mode-option {
+  background-color: var(--btn-bg);
+  border-color: var(--border-strong);
+}
+.party-mode-option:hover {
+  background-color: var(--btn-hover);
+}
 .party-mode-option:has(input:checked) {
-  border-color: rgb(245 158 11 / 0.8);
-  background-color: rgb(245 158 11 / 0.15);
-  color: var(--tint-amber);
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+  box-shadow: 0 2px 8px color-mix(in oklab, var(--primary) 32%, transparent);
 }
 
 #partyRunCountInput {
@@ -89,13 +98,26 @@ dialog::backdrop {
 .day-hour-chip {
   cursor: pointer;
   user-select: none;
+  border-color: var(--border-strong);
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .day-hour-chip:has(input:checked) {
-  border-color: rgb(16 185 129 / 0.75);
-  background-color: rgb(16 185 129 / 0.2);
-  color: var(--tint-emerald);
-  font-weight: 600;
+  border-color: #047857;
+  background-color: #047857;
+  color: #fdfaf3;
+  font-weight: 700;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .day-hour-chip:has(input:checked) {
+    border-color: #10b981;
+    background-color: #10b981;
+    color: #06281e;
+  }
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .day-hour-chip:has(input:checked) {
+  border-color: #10b981;
+  background-color: #10b981;
+  color: #06281e;
 }
 .day-hour-chip:has(input:focus-visible) {
   outline: 2px solid rgb(16 185 129 / 0.8);

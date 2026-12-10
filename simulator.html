@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
   <script src="js/common.js?v=aa0ee865"></script>
   <meta name="description" content="楓之谷 Artale 技能模擬器與 Balance Patch v2（第二次職業平衡改版）整合工具：支援冒險家 12 職業與皇家騎士團 5 職業（共 17 職業）SP 配點、V1/V2 版本切換、改版前後數值對照與各等級詳細面板。" />
@@ -10,28 +10,28 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="js/skill-data.js?v=871b6abc"></script>
   <script src="js/balance-patch-v2-data.js?v=aacd194c"></script>
-  <link rel="stylesheet" href="css/common.css?v=a80a507c" />
-  <link rel="stylesheet" href="css/simulator.css?v=5b4618f4" />
+  <link rel="stylesheet" href="css/common.css?v=b09c3072" />
+  <link rel="stylesheet" href="css/simulator.css?v=6138e9b3" />
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6 min-h-dvh">
-  <div class="max-w-7xl mx-auto space-y-5">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased app-body min-h-dvh">
+  <div class="app-shell space-y-5">
     <!-- Global Site Navigation -->
-    <nav aria-label="全站工具切換" class="bg-[var(--card)]/90 glass-bar border border-[var(--border)] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <a href="index.html" class="flex items-center gap-2 text-sm font-bold text-[var(--foreground)] hover:text-amber-300 transition">
+    <nav aria-label="全站工具切換" class="bg-[var(--card)]/90 glass-bar border border-[var(--border)] rounded-xl px-3 sm:px-4 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3">
+      <a href="index.html" class="flex items-center gap-2 text-sm font-bold text-[var(--foreground)] hover:text-amber-300 transition shrink-0">
         <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-semibold">Artale</span>
         <span>楓之谷世界工具箱</span>
       </a>
-      <div class="flex flex-wrap items-center gap-2">
-        <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition">
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full md:w-auto">
+        <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition justify-center sm:justify-start text-center">
           🏠 首頁總覽
         </a>
-        <a href="raid.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition">
+        <a href="raid.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition justify-center sm:justify-start text-center">
           ⚔️ 突襲王排團工具
         </a>
-        <a href="simulator.html" aria-current="page" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition">
+        <a href="simulator.html" aria-current="page" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition justify-center sm:justify-start text-center">
           📘 技能模擬器 &amp; V2 改版
         </a>
-        <button id="themeToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:border-amber-500/50 transition" title="切換亮色 / 暗色模式">
+        <button id="themeToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:border-amber-500/50 transition justify-center sm:justify-start text-center" title="切換亮色 / 暗色模式">
           <span class="if-dark">☀️ 亮色模式</span>
           <span class="if-light">🌙 暗色模式</span>
         </button>
@@ -39,22 +39,22 @@
     </nav>
 
     <!-- Header -->
-    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div class="space-y-1.5">
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1.5 min-w-0">
         <div class="flex flex-wrap items-center gap-2.5">
           <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Balance Patch v2 整合</span>
-          <h1 class="text-xl font-bold text-[var(--foreground)]">Artale 技能模擬器 &amp; 職業平衡調整整合</h1>
+          <h1 class="heading-page font-bold text-[var(--foreground)]">Artale 技能模擬器 &amp; 職業平衡調整整合</h1>
         </div>
         <p class="text-sm text-[var(--muted-foreground)]">
           結合 17 職業（冒險家 12 職業＋皇家騎士團 5 職業）SP 配點模擬器與官方 V2 平衡改版（全部 266 項官方技能與數值調整、161 組各等級數據對比）。
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <div role="tablist" aria-label="模擬器與改版總覽切換" class="inline-flex rounded-xl bg-[var(--background)] p-1 border border-[var(--border)]">
-          <button id="viewTabSim" type="button" role="tab" aria-selected="true" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition">
+      <div class="flex flex-wrap items-center gap-2 shrink-0 w-full lg:w-auto">
+        <div role="tablist" aria-label="模擬器與改版總覽切換" class="grid grid-cols-2 sm:inline-flex w-full sm:w-auto rounded-xl bg-[var(--background)] p-1 border border-[var(--border)]">
+          <button id="viewTabSim" type="button" role="tab" aria-selected="true" class="touch-target px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition justify-center">
             🎯 技能配點模擬器
           </button>
-          <button id="viewTabPatch" type="button" role="tab" aria-selected="false" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">
+          <button id="viewTabPatch" type="button" role="tab" aria-selected="false" class="touch-target px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition justify-center">
             📜 V2 平衡改版總覽
           </button>
         </div>
@@ -74,7 +74,7 @@
           <span class="inline-flex items-center gap-1 text-purple-300"><span class="w-2 h-2 rounded-full bg-purple-400"></span>皇家新職</span>
         </div>
       </div>
-      <div id="professionGroupsGrid" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-2.5"></div>
+      <div id="professionGroupsGrid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5"></div>
     </section>
 
     <main class="space-y-5">
@@ -98,8 +98,8 @@
             <!-- Version & visibility controls -->
             <div class="flex flex-wrap items-center gap-2">
               <div id="versionToggleGroup" class="inline-flex items-center rounded-lg bg-[var(--background)] p-1 border border-[var(--border)]" role="group" aria-label="資料版本切換">
-                <button id="btnVerV2" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/25 text-emerald-200 border border-emerald-500/40 transition">⚡ V2 改版後</button>
-                <button id="btnVerV1" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">🕰️ V1 改版前</button>
+                <button id="btnVerV2" type="button" aria-pressed="true" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white border border-emerald-500 transition">⚡ V2 改版後</button>
+                <button id="btnVerV1" type="button" aria-pressed="false" class="px-2.5 py-1 rounded-md text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition">🕰️ V1 改版前</button>
               </div>
               <label id="toggleShowDeletedWrap" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs cursor-pointer">
                 <input type="checkbox" id="toggleShowDeleted" class="accent-amber-500" />
@@ -109,24 +109,24 @@
           </div>
 
           <!-- Level, SP counters & action buttons -->
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 pt-3 border-t border-[var(--border)] items-center">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 pt-3 border-t border-[var(--border)] items-center">
             <!-- Level slider & quick buttons -->
-            <div class="xl:col-span-5 bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 space-y-2">
-              <div class="flex items-center justify-between gap-2">
+            <div class="md:col-span-2 xl:col-span-5 bg-[var(--background)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <label for="charLevelInput" class="text-xs font-semibold text-[var(--foreground)]">角色等級 (Lv. 1 ~ 200)</label>
-                <div class="flex items-center gap-1.5">
+                <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" data-quick-lvl="70" class="quick-lvl-btn px-2 py-0.5 rounded text-[11px] bg-[var(--card)] border border-[var(--border)] hover:border-amber-500/60 transition">Lv.70</button>
                   <button type="button" data-quick-lvl="120" class="quick-lvl-btn px-2 py-0.5 rounded text-[11px] bg-[var(--card)] border border-[var(--border)] hover:border-amber-500/60 transition">Lv.120</button>
                   <button type="button" data-quick-lvl="160" class="quick-lvl-btn px-2 py-0.5 rounded text-[11px] bg-[var(--card)] border border-[var(--border)] hover:border-amber-500/60 transition">Lv.160</button>
                   <button type="button" data-quick-lvl="200" class="quick-lvl-btn px-2 py-0.5 rounded text-[11px] bg-[var(--card)] border border-[var(--border)] hover:border-amber-500/60 transition">Lv.200</button>
-                  <input id="charLevelInput" type="number" min="1" max="200" value="200" aria-label="輸入角色等級" class="w-16 px-2 py-1 rounded text-sm font-bold text-center bg-[var(--card)] border border-[var(--border)] text-amber-300" />
+                  <input id="charLevelInput" type="number" min="1" max="200" value="200" aria-label="輸入角色等級" class="w-20 px-2 py-1 rounded text-sm font-bold text-center bg-[var(--card)] border border-[var(--border)] text-amber-300" />
                 </div>
               </div>
               <input id="charLevelRange" type="range" min="1" max="200" value="200" aria-label="拖曳調整角色等級" class="w-full cursor-pointer accent-amber-500" />
             </div>
 
             <!-- SP summary & job thresholds -->
-            <div class="xl:col-span-3 grid grid-cols-3 gap-2">
+            <div class="md:col-span-1 xl:col-span-3 grid grid-cols-3 gap-2">
               <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-2.5 text-center">
                 <div class="text-[11px] text-[var(--muted-foreground)]">獲得總 SP</div>
                 <div id="totalSpVal" class="text-lg font-bold text-[var(--foreground)] tabular-nums">0</div>
@@ -142,7 +142,7 @@
             </div>
 
             <!-- Builds, Export/Import & Share/Reset -->
-            <div class="xl:col-span-4 flex flex-col gap-2">
+            <div class="md:col-span-1 xl:col-span-4 flex flex-col gap-2">
               <div class="flex items-center gap-1.5">
                 <select id="recommendedBuildSelect" aria-label="選擇已儲存的配點方案" class="w-full min-w-0 px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
                   <option value="">— 尚無已儲存配點 —</option>
@@ -178,7 +178,7 @@
               <button id="btnSaveSummaryImage" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-amber-400/60 hover:text-amber-300 transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50">💾 儲存成檔案</button>
             </div>
           </div>
-          <div id="buildSummaryTableWrap" class="overflow-x-auto"></div>
+          <div id="buildSummaryTableWrap" class="scroll-table-wrap rounded-lg" tabindex="0" role="region" aria-label="配點總表"></div>
           <p class="text-xs text-[var(--muted-foreground)]">只列出有點的技能。「一鍵複製圖片」複製後可直接貼到 Discord、Line；「儲存成檔案」會下載成 PNG。</p>
         </section>
       </div>
@@ -199,8 +199,8 @@
                 <p id="patchProfIntro" class="text-xs text-[var(--muted-foreground)]"></p>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <input id="patchSearchInput" type="search" aria-label="搜尋改版技能名稱或調整內容" placeholder="搜尋技能名稱、調整項目..." class="w-56 px-3 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]" />
+            <div class="flex items-center gap-2 shrink-0 w-full lg:w-auto">
+              <input id="patchSearchInput" type="search" aria-label="搜尋改版技能名稱或調整內容" placeholder="搜尋技能名稱、調整項目..." class="w-full sm:w-64 lg:w-72 px-3 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]" />
             </div>
           </div>
 
@@ -223,10 +223,10 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toastBanner" role="status" aria-live="polite" class="fixed bottom-20 right-6 z-50 hidden max-w-sm px-4 py-2.5 rounded-xl bg-slate-800/95 glass-bar border border-amber-500/40 text-xs font-semibold text-amber-200 shadow-xl"></div>
+  <div id="toastBanner" role="status" aria-live="polite" class="fixed floating-safe-toast z-50 hidden sm:max-w-sm px-4 py-2.5 rounded-xl bg-slate-800/95 glass-bar border border-amber-500/40 text-xs font-semibold text-amber-200 shadow-xl"></div>
 
   <!-- Floating SP Status + Back to Top Dock -->
-  <div class="fixed bottom-6 right-6 z-40 flex flex-wrap items-center justify-end gap-2 max-w-[calc(100vw-2rem)] pointer-events-none">
+  <div class="fixed floating-safe-br z-40 flex flex-wrap items-center justify-end gap-2 max-w-[calc(100dvw-1.5rem)] pointer-events-none">
     <div id="floatingSpBadge" role="status" aria-live="polite" class="pointer-events-auto hidden items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-full bg-[var(--card)]/95 glass-bar text-[var(--foreground)] border border-[var(--border)] shadow-xl text-xs font-semibold tabular-nums whitespace-nowrap"></div>
     <button id="backToTopBtn" type="button" aria-label="回到頁面最頂端" title="回到最頂端" class="pointer-events-auto hidden items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--card)]/95 glass-bar text-[var(--foreground)] border border-[var(--border)] hover:border-amber-400 hover:text-amber-300 shadow-xl text-xs font-bold transition cursor-pointer whitespace-nowrap">
       <span aria-hidden="true">↑</span>
@@ -235,7 +235,7 @@
   </div>
 
   <!-- Skill V2 Detail Modal -->
-  <dialog id="v2DetailDialog" closedby="any" aria-labelledby="v2DialogTitle" class="w-full max-w-3xl rounded-2xl bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] p-0 shadow-2xl m-auto">
+  <dialog id="v2DetailDialog" closedby="any" aria-labelledby="v2DialogTitle" class="w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-3xl rounded-2xl bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] p-0 shadow-2xl m-auto">
     <div class="p-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <img id="v2DialogIcon" src="" alt="" width="36" height="36" class="w-9 h-9 rounded-lg bg-[var(--background)] border border-[var(--border)] object-contain p-0.5 shrink-0" />
@@ -250,7 +250,7 @@
   </dialog>
 
   <!-- Reset Confirm Modal -->
-  <dialog id="resetConfirmDialog" closedby="any" aria-labelledby="resetDialogTitle" class="w-full max-w-md rounded-2xl bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] p-5 shadow-2xl m-auto space-y-4">
+  <dialog id="resetConfirmDialog" closedby="any" aria-labelledby="resetDialogTitle" class="w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-md rounded-2xl bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] p-5 shadow-2xl m-auto space-y-4">
     <h3 id="resetDialogTitle" class="text-base font-bold text-[var(--foreground)]">確認重置目前職業配點？</h3>
     <p id="resetDialogDesc" class="text-xs text-[var(--muted-foreground)]">將清空目前職業所有已分配的技能點數（0 轉～4 轉），此動作只影響當前顯示職業。</p>
     <div class="flex justify-end gap-2">
@@ -260,7 +260,7 @@
   </dialog>
 
   <!-- Save Build Modal -->
-  <dialog id="saveBuildDialog" closedby="any" aria-labelledby="saveBuildDialogTitle" class="w-full max-w-md rounded-2xl bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] p-5 shadow-2xl m-auto space-y-4">
+  <dialog id="saveBuildDialog" closedby="any" aria-labelledby="saveBuildDialogTitle" class="w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-md rounded-2xl bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] p-5 shadow-2xl m-auto space-y-4">
     <div class="flex items-center justify-between gap-2">
       <h3 id="saveBuildDialogTitle" class="text-base font-bold text-[var(--foreground)]">💾 儲存目前技能配點</h3>
       <span id="saveBuildProfBadge" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30"></span>
@@ -283,7 +283,7 @@
   </dialog>
 
   <!-- Import / Export Builds Modal -->
-  <dialog id="buildIoDialog" closedby="any" aria-labelledby="buildIoDialogTitle" class="w-full max-w-2xl rounded-2xl bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] p-0 shadow-2xl m-auto">
+  <dialog id="buildIoDialog" closedby="any" aria-labelledby="buildIoDialogTitle" class="w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-2xl rounded-2xl bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] p-0 shadow-2xl m-auto">
     <div class="p-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
       <div>
         <h3 id="buildIoDialogTitle" class="text-base font-bold text-[var(--foreground)]">📤📥 匯出 / 匯入技能配點</h3>
@@ -332,7 +332,7 @@
     </div>
   </dialog>
 
-  <script src="js/simulator.js?v=c1a6fc4e"></script>
+  <script src="js/simulator.js?v=1f3358fe"></script>
 </body>
 </html>
 

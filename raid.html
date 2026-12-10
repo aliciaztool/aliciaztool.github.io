@@ -2,34 +2,34 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
   <script src="js/common.js?v=aa0ee865"></script>
   <meta name="description" content="楓之谷 Artale 突襲王組隊與時段排列組合工具：自動比對團員可出團時間與 17 職業池（冒險家 12＋皇家騎士團 5），計算最佳 6 人編制與 12 人龍王拆隊方案。" />
   <title>Artale 突襲王組隊與排程工具</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="css/common.css?v=a80a507c" />
-  <link rel="stylesheet" href="css/raid.css?v=4ffa40d6" />
+  <link rel="stylesheet" href="css/common.css?v=b09c3072" />
+  <link rel="stylesheet" href="css/raid.css?v=d4db356f" />
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6 min-h-dvh">
-  <div class="max-w-7xl mx-auto space-y-6">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased app-body min-h-dvh">
+  <div class="app-shell space-y-6">
     <!-- Global Site Navigation -->
-    <nav aria-label="全站工具切換" class="bg-[var(--card)]/90 glass-bar border border-[var(--border)] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <a href="index.html" class="flex items-center gap-2 text-sm font-bold text-[var(--foreground)] hover:text-amber-300 transition">
+    <nav aria-label="全站工具切換" class="bg-[var(--card)]/90 glass-bar border border-[var(--border)] rounded-xl px-3 sm:px-4 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3">
+      <a href="index.html" class="flex items-center gap-2 text-sm font-bold text-[var(--foreground)] hover:text-amber-300 transition shrink-0">
         <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-semibold">Artale</span>
         <span>楓之谷世界工具箱</span>
       </a>
-      <div class="flex flex-wrap items-center gap-2">
-        <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition">
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full md:w-auto">
+        <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition justify-center sm:justify-start text-center">
           🏠 首頁總覽
         </a>
-        <a href="raid.html" aria-current="page" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition">
+        <a href="raid.html" aria-current="page" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition justify-center sm:justify-start text-center">
           ⚔️ 突襲王排團工具
         </a>
-        <a href="simulator.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition">
+        <a href="simulator.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition justify-center sm:justify-start text-center">
           📘 技能模擬器 &amp; V2 改版
         </a>
-        <button id="themeToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:border-amber-500/50 transition" title="切換亮色 / 暗色模式">
+        <button id="themeToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:border-amber-500/50 transition justify-center sm:justify-start text-center" title="切換亮色 / 暗色模式">
           <span class="if-dark">☀️ 亮色模式</span>
           <span class="if-light">🌙 暗色模式</span>
         </button>
@@ -37,11 +37,11 @@
     </nav>
 
     <!-- Header -->
-    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2.5">
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2.5">
           <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/30">MapleStory Artale</span>
-          <h1 class="text-xl font-bold text-[var(--foreground)]">突襲王組隊 & 時段排列組合工具</h1>
+          <h1 class="heading-page font-bold text-[var(--foreground)]">突襲王組隊 & 時段排列組合工具</h1>
         </div>
         <p class="text-sm text-[var(--muted-foreground)] mt-1">
           自動比對團員可出團時間與完整 17 職業池（冒險家 12＋皇家騎士團 5：聖魂劍士、烈焰巫師、破風使者、暗夜行者、閃雷悍將），計算最佳 6 人編制與雙團拆隊方案
@@ -51,14 +51,14 @@
 
     <!-- Navigation Tabs -->
     <nav aria-label="主要功能頁籤">
-      <div role="tablist" class="flex flex-wrap gap-2 border-b border-[var(--border)] pb-2">
-        <button id="tab-btn-planner" type="button" role="tab" aria-selected="true" aria-controls="tab-planner" data-tab="planner" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition">
+      <div role="tablist" class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 border-b border-[var(--border)] pb-2">
+        <button id="tab-btn-planner" type="button" role="tab" aria-selected="true" aria-controls="tab-planner" data-tab="planner" class="tab-btn touch-target px-4 py-2 rounded-lg text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition text-center justify-center">
           1. 智慧排團與職業排列組合
         </button>
-        <button id="tab-btn-schedule" type="button" role="tab" aria-selected="false" aria-controls="tab-schedule" data-tab="schedule" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)] transition">
+        <button id="tab-btn-schedule" type="button" role="tab" aria-selected="false" aria-controls="tab-schedule" data-tab="schedule" class="tab-btn touch-target px-4 py-2 rounded-lg text-sm font-semibold bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)] transition text-center justify-center">
           2. 全週時段熱力圖總覽
         </button>
-        <button id="tab-btn-members" type="button" role="tab" aria-selected="false" aria-controls="tab-members" data-tab="members" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)] transition">
+        <button id="tab-btn-members" type="button" role="tab" aria-selected="false" aria-controls="tab-members" data-tab="members" class="tab-btn touch-target px-4 py-2 rounded-lg text-sm font-semibold bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)] transition text-center justify-center">
           3. 團員職業與時間設定 (<span id="memberCountBadge">0</span>)
         </button>
       </div>
@@ -67,9 +67,9 @@
     <main>
     <!-- TAB 1: PLANNER & COMBINATIONS -->
     <div id="tab-planner" role="tabpanel" aria-labelledby="tab-btn-planner" class="tab-panel space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <!-- Step 1: Select Boss -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-bold text-[var(--foreground)]">STEP 1：選擇目標突襲王</h2>
             <span id="bossPartyLimitBadge" class="text-xs text-[var(--muted-foreground)]">隊伍上限 6 人</span>
@@ -87,7 +87,7 @@
         </div>
 
         <!-- Step 2: Select Time Slot Preset or Custom -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-bold text-[var(--foreground)]">STEP 2：選擇出團時段</h2>
             <span id="slotAvailableCount" class="text-xs font-medium text-emerald-400"></span>
@@ -107,7 +107,7 @@
         </div>
 
         <!-- Step 3: Party Rules & Mode -->
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 md:col-span-2 xl:col-span-1 min-w-0">
           <h2 id="step3Title" class="text-sm font-bold text-[var(--foreground)]">STEP 3：組隊條件與分隊模式</h2>
           <div id="multiStep3Header" class="hidden space-y-2 pb-2 border-b border-[var(--border)]"></div>
           <div id="singlePartyModeSection" class="space-y-2">
@@ -134,7 +134,7 @@
               <input type="radio" name="partyMode" value="fiveruns" class="hidden" aria-hidden="true" tabindex="-1" />
               <div id="partyCustomStepper" class="shrink-0 inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden transition">
                 <button type="button" id="btnDecRunCount" aria-label="減少團數" class="px-2 py-2 text-xs font-bold text-[var(--muted-foreground)] hover:text-[var(--foreground)] disabled:opacity-30 disabled:cursor-not-allowed transition">−</button>
-                <input type="number" id="partyRunCountInput" min="1" max="10" value="1" aria-label="自訂開幾團數量" class="w-8 bg-transparent text-center text-xs font-bold text-[var(--foreground)] focus:outline-none" />
+                <input type="number" id="partyRunCountInput" min="1" max="10" value="1" aria-label="自訂開幾團數量" class="w-10 bg-transparent text-center text-xs font-bold text-[var(--foreground)] focus:outline-none" />
                 <span class="text-xs font-bold text-[var(--muted-foreground)] pr-1 select-none">團</span>
                 <button type="button" id="btnIncRunCount" aria-label="增加團數" class="px-2 py-2 text-xs font-bold text-[var(--muted-foreground)] hover:text-[var(--foreground)] disabled:opacity-30 disabled:cursor-not-allowed transition">＋</button>
               </div>
@@ -236,7 +236,7 @@
               點擊團員的職業可切換：<span class="text-amber-300 font-semibold">★ 優先上（排法優先排序）</span> ➔ <span class="text-rose-300 font-semibold">🔒 鎖定必開（只排此職業）</span> ➔ 一般補位；人數超過 6 人時可點 <span class="text-sky-300 font-semibold">📌 必上</span> 保證排入正選
             </p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button id="btnApplyDefaultPref" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] hover:opacity-80">
               套用預設主號優先
             </button>
@@ -245,7 +245,7 @@
             </button>
           </div>
         </div>
-        <div id="priorityMemberGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+        <div id="priorityMemberGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5"></div>
       </div>
 
       <!-- Locked Lineups Panel -->
@@ -287,8 +287,8 @@
           </div>
           <div id="heatmapBossSelector" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[960px] table-fixed text-left border-collapse text-xs" id="heatmapTable"></table>
+        <div class="scroll-table-wrap rounded-lg" tabindex="0" role="region" aria-label="全週時段熱力圖表格">
+          <table class="w-full min-w-[1040px] table-fixed text-left border-collapse text-xs" id="heatmapTable"></table>
         </div>
       </div>
     </div>
@@ -310,14 +310,14 @@
             </button>
           </div>
         </div>
-        <div id="memberEditorList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="memberEditorList" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4"></div>
       </div>
     </div>
 
     </main>
 
     <!-- Copy Toast / Modal -->
-    <div id="copyModal" role="region" aria-label="出團名單複製視窗" aria-live="polite" class="fixed bottom-5 right-5 hidden bg-[var(--card)] border border-[var(--border)] shadow-xl rounded-xl p-4 max-w-md z-50 space-y-2">
+    <div id="copyModal" role="region" aria-label="出團名單複製視窗" aria-live="polite" class="fixed floating-safe-br left-4 sm:left-auto sm:w-[28rem] hidden bg-[var(--card)] border border-[var(--border)] shadow-xl rounded-xl p-4 max-w-md z-50 space-y-2">
       <div class="flex items-center justify-between gap-4">
         <span class="text-xs font-bold text-emerald-400">✅ 已產生出團名單（可直接複製貼至 Discord）</span>
         <button id="closeCopyModal" type="button" aria-label="關閉複製視窗" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1.5 py-0.5 rounded">✕</button>
@@ -393,11 +393,11 @@
   </div>
 
   <!-- Back to Top Button -->
-  <button id="backToTopBtn" type="button" aria-label="回到頁面最頂端" title="回到最頂端" class="fixed bottom-6 right-6 z-40 hidden items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[var(--card)]/95 glass-bar text-[var(--foreground)] border border-[var(--border)] hover:border-amber-400 hover:text-amber-300 shadow-xl text-xs font-bold transition cursor-pointer">
+  <button id="backToTopBtn" type="button" aria-label="回到頁面最頂端" title="回到最頂端" class="fixed floating-safe-br z-40 hidden items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[var(--card)]/95 glass-bar text-[var(--foreground)] border border-[var(--border)] hover:border-amber-400 hover:text-amber-300 shadow-xl text-xs font-bold transition cursor-pointer max-w-[calc(100dvw-1.5rem)]">
     <span aria-hidden="true">↑</span>
     <span>回到最頂</span>
   </button>
 
-  <script src="js/raid.js?v=b7dacae9"></script>
+  <script src="js/raid.js?v=200cfc81"></script>
 </body>
 </html>

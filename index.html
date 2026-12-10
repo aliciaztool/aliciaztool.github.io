@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
   <script src="js/common.js?v=aa0ee865"></script>
   <meta name="description" content="楓之谷 Artale 工具箱首頁：整合突襲王組隊排團計算機、17 職業（冒險家 12 + 皇家騎士團 5）技能模擬器與 Balance Patch v2 官方職業平衡改版全對照。" />
@@ -10,28 +10,28 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="js/skill-data.js?v=871b6abc"></script>
   <script src="js/balance-patch-v2-data.js?v=aacd194c"></script>
-  <link rel="stylesheet" href="css/common.css?v=a80a507c" />
+  <link rel="stylesheet" href="css/common.css?v=b09c3072" />
   <link rel="stylesheet" href="css/index.css?v=0c3d01ce" />
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6 min-h-dvh">
-  <div class="max-w-7xl mx-auto space-y-6">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased app-body min-h-dvh">
+  <div class="app-shell space-y-6">
     <!-- Global Site Navigation -->
-    <nav aria-label="全站工具切換" class="bg-[var(--card)]/90 glass-bar border border-[var(--border)] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <a href="index.html" class="flex items-center gap-2 text-sm font-bold text-[var(--foreground)] hover:text-amber-300 transition">
+    <nav aria-label="全站工具切換" class="bg-[var(--card)]/90 glass-bar border border-[var(--border)] rounded-xl px-3 sm:px-4 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3">
+      <a href="index.html" class="flex items-center gap-2 text-sm font-bold text-[var(--foreground)] hover:text-amber-300 transition shrink-0">
         <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-semibold">Artale</span>
         <span>楓之谷世界工具箱</span>
       </a>
-      <div class="flex flex-wrap items-center gap-2">
-        <a href="index.html" aria-current="page" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition">
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full md:w-auto">
+        <a href="index.html" aria-current="page" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition justify-center sm:justify-start text-center">
           🏠 首頁總覽
         </a>
-        <a href="raid.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition">
+        <a href="raid.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition justify-center sm:justify-start text-center">
           ⚔️ 突襲王排團工具
         </a>
-        <a href="simulator.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition">
+        <a href="simulator.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] border border-transparent transition justify-center sm:justify-start text-center">
           📘 技能模擬器 &amp; V2 改版
         </a>
-        <button id="themeToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:border-amber-500/50 transition" title="切換亮色 / 暗色模式">
+        <button id="themeToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:border-amber-500/50 transition justify-center sm:justify-start text-center" title="切換亮色 / 暗色模式">
           <span class="if-dark">☀️ 亮色模式</span>
           <span class="if-light">🌙 暗色模式</span>
         </button>
@@ -39,34 +39,54 @@
     </nav>
 
     <!-- Hero Banner -->
-    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm relative overflow-hidden">
-      <div class="max-w-3xl space-y-3">
-        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-          MapleStory Artale Utility Suite
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 lg:p-8 shadow-sm relative overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+        <div class="lg:col-span-7 xl:col-span-8 space-y-3 min-w-0">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+            MapleStory Artale Utility Suite
+          </div>
+          <h1 class="heading-hero font-extrabold text-[var(--foreground)] tracking-tight">
+            Artale 突襲王排團 &amp; 技能模擬器
+          </h1>
+          <p class="text-sm md:text-base text-[var(--muted-foreground)] leading-relaxed">
+            將常用工具獨立分頁管理：左側直達「多副本組隊與時段熱力圖排團」，右側整合「冒險家 12 職業＋皇家騎士團 5 職業（共 17 職業）技能模擬器」與官方 <strong class="text-emerald-300 font-semibold">Balance Patch v2</strong> 全部 266 項職業技能與平衡調整對照。所有紀錄皆自動儲存於瀏覽器本機，無須登入即可使用。
+          </p>
+          <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 pt-2">
+            <a href="raid.html" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition shadow-sm text-center">
+              ⚔️ 開啟突襲王排團工具
+            </a>
+            <a href="simulator.html" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 hover:bg-emerald-500/30 transition text-center">
+              📘 開啟技能模擬器（V2 改版整合）
+            </a>
+            <a href="simulator.html?view=patch" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:border-sky-400/60 hover:text-sky-300 transition text-center">
+              📜 直接瀏覽 V2 職業改版總覽
+            </a>
+          </div>
         </div>
-        <h1 class="text-2xl md:text-3xl font-extrabold text-[var(--foreground)] tracking-tight">
-          Artale 突襲王排團 &amp; 技能模擬器
-        </h1>
-        <p class="text-sm md:text-base text-[var(--muted-foreground)] leading-relaxed">
-          將常用工具獨立分頁管理：左側直達「多副本組隊與時段熱力圖排團」，右側整合「冒險家 12 職業＋皇家騎士團 5 職業（共 17 職業）技能模擬器」與官方 <strong class="text-emerald-300 font-semibold">Balance Patch v2</strong> 全部 266 項職業技能與平衡調整對照。所有紀錄皆自動儲存於瀏覽器本機，無須登入即可使用。
-        </p>
-        <div class="flex flex-wrap items-center gap-3 pt-2">
-          <a href="raid.html" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition shadow-sm">
-            ⚔️ 開啟突襲王排團工具
-          </a>
-          <a href="simulator.html" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
-            📘 開啟技能模擬器（V2 改版整合）
-          </a>
-          <a href="simulator.html?view=patch" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:border-sky-400/60 hover:text-sky-300 transition">
-            📜 直接瀏覽 V2 職業改版總覽
-          </a>
-        </div>
+        <aside aria-label="工具規格摘要" class="lg:col-span-5 xl:col-span-4 grid grid-cols-2 gap-2.5 sm:gap-3">
+          <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3.5 space-y-1">
+            <div class="text-lg sm:text-xl font-extrabold text-amber-300 tabular-nums">17 職業</div>
+            <div class="text-xs text-[var(--muted-foreground)]">冒險家 12＋皇家 5</div>
+          </div>
+          <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3.5 space-y-1">
+            <div class="text-lg sm:text-xl font-extrabold text-emerald-300 tabular-nums">266 項</div>
+            <div class="text-xs text-[var(--muted-foreground)]">V2 官方技能與調整</div>
+          </div>
+          <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3.5 space-y-1">
+            <div class="text-lg sm:text-xl font-extrabold text-sky-300 tabular-nums">161 組</div>
+            <div class="text-xs text-[var(--muted-foreground)]">逐級數值對照滑桿</div>
+          </div>
+          <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3.5 space-y-1">
+            <div class="text-lg sm:text-xl font-extrabold text-purple-300">本機儲存</div>
+            <div class="text-xs text-[var(--muted-foreground)]">免登入自動記憶資料</div>
+          </div>
+        </aside>
       </div>
     </header>
 
     <main class="space-y-6">
       <!-- Two Core Tool Cards -->
-      <section aria-label="核心工具模組" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <section aria-label="核心工具模組" class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
         <!-- Card 1: Raid Planner -->
         <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 flex flex-col justify-between gap-5 hover:border-amber-500/40 transition">
           <div class="space-y-3">
@@ -126,11 +146,11 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[var(--border)]">
-            <a id="btnContinueSim" href="simulator.html" class="flex-1 text-center px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 pt-2 border-t border-[var(--border)]">
+            <a id="btnContinueSim" href="simulator.html" class="flex-1 min-w-[140px] text-center px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition">
               開啟技能模擬器 →
             </a>
-            <a href="simulator.html?view=patch" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:border-sky-400/60 hover:text-sky-300 transition">
+            <a href="simulator.html?view=patch" class="min-w-[140px] text-center px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:border-sky-400/60 hover:text-sky-300 transition">
               查看 V2 改版總覽
             </a>
           </div>
@@ -157,11 +177,11 @@
   </div>
 
   <!-- Back to Top Button -->
-  <button id="backToTopBtn" type="button" aria-label="回到頁面最頂端" title="回到最頂端" class="fixed bottom-6 right-6 z-40 hidden items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[var(--card)]/95 glass-bar text-[var(--foreground)] border border-[var(--border)] hover:border-amber-400 hover:text-amber-300 shadow-xl text-xs font-bold transition cursor-pointer">
+  <button id="backToTopBtn" type="button" aria-label="回到頁面最頂端" title="回到最頂端" class="fixed floating-safe-br z-40 hidden items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[var(--card)]/95 glass-bar text-[var(--foreground)] border border-[var(--border)] hover:border-amber-400 hover:text-amber-300 shadow-xl text-xs font-bold transition cursor-pointer max-w-[calc(100dvw-1.5rem)]">
     <span aria-hidden="true">↑</span>
     <span>回到最頂</span>
   </button>
 
-  <script src="js/index.js?v=8d754767"></script>
+  <script src="js/index.js?v=ea026698"></script>
 </body>
 </html>
