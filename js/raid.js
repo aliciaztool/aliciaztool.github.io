@@ -199,24 +199,29 @@ function getMemberDiscordId(member) {
   return match ? match[0] : '';
 }
 
-function getCharUsedCount(usedStore, memberId, cid) {
+function makeCharUsageKey(memberId, cid, bossOrId = null) {
+  const bid = bossOrId ? (typeof bossOrId === 'string' ? bossOrId : bossOrId.id) : '';
+  return bid ? `${bid}:${memberId}:${cid}` : `${memberId}:${cid}`;
+}
+
+function getCharUsedCount(usedStore, memberId, cid, bossOrId = null) {
   if (!usedStore) return 0;
-  const key = `${memberId}:${cid}`;
+  const key = makeCharUsageKey(memberId, cid, bossOrId);
   if (typeof usedStore.get === 'function') return usedStore.get(key) || 0;
   if (typeof usedStore.has === 'function') return usedStore.has(key) ? 1 : 0;
   return 0;
 }
 
-function isCharExhausted(usedStore, member, cid) {
+function isCharExhausted(usedStore, member, cid, bossOrId = null) {
   if (!member || member.isPug) return false;
   const mid = member.baseMemberId || member.id;
-  return getCharUsedCount(usedStore, mid, cid) >= getClassMaxRuns(member, cid);
+  return getCharUsedCount(usedStore, mid, cid, bossOrId) >= getClassMaxRuns(member, cid);
 }
 
-function getCharRemainingRuns(usedStore, member, cid) {
+function getCharRemainingRuns(usedStore, member, cid, bossOrId = null) {
   if (!member || member.isPug) return 1;
   const mid = member.baseMemberId || member.id;
-  return Math.max(0, getClassMaxRuns(member, cid) - getCharUsedCount(usedStore, mid, cid));
+  return Math.max(0, getClassMaxRuns(member, cid) - getCharUsedCount(usedStore, mid, cid, bossOrId));
 }
 
 function cloneUsedCharMap(usedStore) {
@@ -229,8 +234,8 @@ function cloneUsedCharMap(usedStore) {
   return next;
 }
 
-function incrementUsedChar(usedMap, memberId, cid) {
-  const key = `${memberId}:${cid}`;
+function incrementUsedChar(usedMap, memberId, cid, bossOrId = null) {
+  const key = makeCharUsageKey(memberId, cid, bossOrId);
   usedMap.set(key, (usedMap.get(key) || 0) + 1);
 }
 
@@ -572,10 +577,13 @@ function setPartyRunCount(count) {
   renderAll();
 }
 
-function getLockedUsage() {
+function getLockedUsage(bossOrId = null) {
+  const targetBossId = bossOrId ? (typeof bossOrId === 'string' ? bossOrId : bossOrId.id) : null;
   const lockedMemberIds = new Set();
   const lockedClassesByMember = new Map();
-  const activeLineups = (state.lockedLineups || []).filter(l => l.enabled !== false);
+  const activeLineups = (state.lockedLineups || []).filter(l =>
+    l.enabled !== false && (!targetBossId || !l.bossId || l.bossId === targetBossId)
+  );
 
   activeLineups.forEach(lineup => {
     if (state.lockExcludeMode === 'none') return;
@@ -636,10 +644,10 @@ function getLockedUsage() {
 }
 
 function getEffectiveMembersForPlanning(memberList, bossOrId = state.selectedBossId) {
-  const usage = getLockedUsage();
   const boss = typeof bossOrId === 'string'
     ? BOSSES.find(b => b.id === bossOrId)
     : (bossOrId || BOSSES.find(b => b.id === state.selectedBossId));
+  const usage = getLockedUsage(boss);
   const result = [];
   for (const m of memberList) {
     const availClasses = usage.getAvailableClasses(m).filter(cid => isClassEnabledForBoss(m, cid, boss));
@@ -695,12 +703,14 @@ function lockLineup(boss, slotKey, slotLabel, compSig, assignment, customSuffix 
   state.lockedLineups.push(newLock);
   saveLockedLineups(state.lockedLineups);
 
-  // Automatically uncheck members who now have 0 remaining unlocked characters
-  const usage = getLockedUsage();
-  state.activeMemberIds = state.activeMemberIds.filter(id => {
-    const m = state.members.find(x => x.id === id);
-    return m && !usage.isMemberFullyExcluded(m);
-  });
+  // Automatically uncheck members who now have 0 remaining unlocked characters (only in single-boss mode)
+  if (state.plannerMode !== 'multi') {
+    const usage = getLockedUsage(boss);
+    state.activeMemberIds = state.activeMemberIds.filter(id => {
+      const m = state.members.find(x => x.id === id);
+      return m && !usage.isMemberFullyExcluded(m);
+    });
+  }
   renderAll();
 }
 
@@ -1129,9 +1139,9 @@ function applyPreset(presetKey) {
 
 function renderPresetSlotOptions() {
   const select = document.getElementById('presetSlotSelect');
-  const usage = getLockedUsage();
   const activeJob = state.plannerMode === 'multi' ? getActiveMultiBossJob() : null;
   const boss = BOSSES.find(b => b.id === (activeJob ? activeJob.bossId : state.selectedBossId));
+  const usage = getLockedUsage(boss);
   const candidates = buildCandidateSlotDescriptors(state.members);
   const allSlots = [];
 
@@ -3494,7 +3504,7 @@ function getSlotAvailableMembersForBoss(slotKey, boss, usedCharPairs, customMemb
   const out = [];
   for (const m of effective) {
     const availClasses = m.classes.filter(cid =>
-      isClassAllowedForMember(m, cid, boss) && (!usedCharPairs || !isCharExhausted(usedCharPairs, m, cid))
+      isClassAllowedForMember(m, cid, boss) && (!usedCharPairs || !isCharExhausted(usedCharPairs, m, cid, boss))
     );
     if (availClasses.length === 0) continue;
     const lockedClass = (m.lockedClass && availClasses.includes(m.lockedClass)) ? m.lockedClass : null;
@@ -3587,9 +3597,12 @@ function analyzeMissingForMultiBoss(parties, boss, jobRules = null) {
   };
 }
 
-function buildMultiBossScarcityMap(remainingQueue, usedCharPairs) {
+function buildMultiBossScarcityMap(remainingQueue, usedCharPairs, currentBossId = null) {
   const futureDemand = [];
-  for (const rj of remainingQueue.slice(0, 4)) {
+  const filteredQueue = currentBossId
+    ? remainingQueue.filter(rj => rj.bossId === currentBossId)
+    : remainingQueue;
+  for (const rj of filteredQueue.slice(0, 4)) {
     const rBoss = BOSSES.find(b => b.id === rj.bossId);
     if (!rBoss) continue;
     const rRules = rj.rules || createDefaultRulesForBoss(rBoss);
@@ -4003,127 +4016,190 @@ function buildMultiBossDiversityKey(scheduled) {
   return `${pugSig}::${dualSig}::${headSig}`;
 }
 
+function doTimeSlotsOverlap(a, b) {
+  if (!a || !b || !a.dayId || !b.dayId || a.dayId !== b.dayId) return false;
+  if (typeof a.startMin === 'number' && typeof a.endMin === 'number' && typeof b.startMin === 'number' && typeof b.endMin === 'number') {
+    return a.startMin < b.endMin && b.startMin < a.endMin;
+  }
+  return true;
+}
+
+function buildRankedCandidateSlotsForBoss(allAsn, boss, fixedSlotKey = 'custom', limitPerDay = 3) {
+  const minDur = boss?.minDurationMin || 60;
+  const idealDur = boss?.idealDurationMin || minDur;
+  const prefDaySet = getPreferredDaySet();
+
+  if (fixedSlotKey && fixedSlotKey !== 'custom') {
+    const parsed = parseSlotKey(fixedSlotKey);
+    if (!parsed) return { autoTimeInfo: null, candidateSlots: [] };
+    const duration = parsed.endMin - parsed.startMin;
+    return {
+      autoTimeInfo: null,
+      candidateSlots: [{
+        key: fixedSlotKey,
+        dayId: parsed.dayId,
+        startMin: parsed.startMin,
+        endMin: parsed.endMin,
+        duration,
+        label: getSlotLabelForKey(fixedSlotKey),
+        isShort: duration < minDur,
+        isPref: prefDaySet.has(parsed.dayId)
+      }]
+    };
+  }
+
+  const autoTimeInfo = findCommonTimeSlotsForAssignment(allAsn, null, null, { minDurationMin: minDur, idealDurationMin: idealDur });
+  const fullMatches = autoTimeInfo.fullMatches || [];
+  if (fullMatches.length === 0) {
+    return { autoTimeInfo, candidateSlots: [] };
+  }
+
+  const sorted = [...fullMatches].sort((a, b) => {
+    const aQual = a.duration >= minDur ? 1 : 0;
+    const bQual = b.duration >= minDur ? 1 : 0;
+    if (aQual !== bQual) return bQual - aQual;
+    const aPref = prefDaySet.has(a.dayId) ? 1 : 0;
+    const bPref = prefDaySet.has(b.dayId) ? 1 : 0;
+    if (aPref !== bPref) return bPref - aPref;
+    const aIdeal = a.duration >= idealDur ? 1 : 0;
+    const bIdeal = b.duration >= idealDur ? 1 : 0;
+    if (aIdeal !== bIdeal) return bIdeal - aIdeal;
+    if (b.duration !== a.duration) return b.duration - a.duration;
+    return a.startMin - b.startMin;
+  });
+
+  const perDayCount = new Map();
+  const candidateSlots = [];
+  for (const m of sorted) {
+    const cnt = perDayCount.get(m.dayId) || 0;
+    if (cnt >= limitPerDay) continue;
+    perDayCount.set(m.dayId, cnt + 1);
+    candidateSlots.push({
+      ...m,
+      isShort: m.duration < minDur,
+      isPref: prefDaySet.has(m.dayId)
+    });
+  }
+  return { autoTimeInfo, candidateSlots };
+}
+
 function finalizeMultiBossPlan(rawScheduled) {
   const scheduled = (rawScheduled || []).map(entry => ({ ...entry }));
-  const usedAutoKeys = new Set();
-  const usedAutoDays = new Set();
-  const fixedZakumDays = new Set();
-  const zakumAutoItems = [];
-  const memberDaysMap = new Map();
-
-  const recordMemberDays = (assignments, dayId) => {
-    if (!dayId) return;
-    (assignments || []).forEach(a => {
-      if (!a || !a.member || a.member.isPug) return;
-      const mid = a.member.baseMemberId || a.member.id;
-      if (!memberDaysMap.has(mid)) memberDaysMap.set(mid, new Set());
-      memberDaysMap.get(mid).add(dayId);
-    });
-  };
-  const getMemberConflictDays = (assignments) => {
-    const conflict = new Set();
-    (assignments || []).forEach(a => {
-      if (!a || !a.member || a.member.isPug) return;
-      const mid = a.member.baseMemberId || a.member.id;
-      const dSet = memberDaysMap.get(mid);
-      if (dSet) dSet.forEach(d => conflict.add(d));
-    });
-    return conflict;
-  };
+  const runEntries = [];
+  const entryMeta = [];
 
   scheduled.forEach(entry => {
+    const allAsn = (entry.parties || []).flatMap(p => p.assignment || []);
+    const humanIds = [...new Set(
+      allAsn
+        .filter(a => a && a.member && !a.member.isPug)
+        .map(a => a.member.baseMemberId || a.member.id)
+    )];
+
     if (entry.slotKey !== 'custom') {
-      const parsed = parseSlotKey(entry.slotKey);
-      if (parsed && parsed.dayId) {
-        usedAutoDays.add(parsed.dayId);
-        if (entry.boss?.id === 'zakum') {
-          fixedZakumDays.add(parsed.dayId);
-        }
-        const allAsn = (entry.parties || []).flatMap(p => p.assignment || []);
-        const conflictDays = getMemberConflictDays(allAsn);
-        entry.sameDayMemberConflict = conflictDays.has(parsed.dayId);
-        recordMemberDays(allAsn, parsed.dayId);
-      }
-    }
-  });
-
-  scheduled.forEach(entry => {
-    if (entry.slotKey === 'custom' && entry.parties && entry.parties.length > 0 && entry.boss?.id === 'zakum') {
-      const allAsn = entry.parties.flatMap(p => p.assignment || []);
-      const durOpts = { minDurationMin: entry.boss.minDurationMin || 60, idealDurationMin: entry.boss.idealDurationMin || 60 };
-      const autoTimeInfo = findCommonTimeSlotsForAssignment(allAsn, null, null, durOpts);
+      const { candidateSlots } = buildRankedCandidateSlotsForBoss(allAsn, entry.boss, entry.slotKey, 1);
+      runEntries.push({
+        isFixed: true,
+        bossId: entry.boss?.id,
+        memberIds: humanIds,
+        candidateSlots
+      });
+      entryMeta.push({ entry, allAsn, autoTimeInfo: null, isAuto: false, candidateSlots });
+    } else if (entry.parties && entry.parties.length > 0) {
+      const { autoTimeInfo, candidateSlots } = buildRankedCandidateSlotsForBoss(allAsn, entry.boss, 'custom', 4);
       entry.autoTimeInfo = autoTimeInfo;
       entry.isAutoScheduledTime = true;
-      zakumAutoItems.push({ itemRef: entry, autoTimeInfo });
+      runEntries.push({
+        isFixed: false,
+        bossId: entry.boss?.id,
+        memberIds: humanIds,
+        candidateSlots
+      });
+      entryMeta.push({ entry, allAsn, autoTimeInfo, isAuto: true, candidateSlots });
+    } else {
+      runEntries.push({
+        isFixed: false,
+        bossId: entry.boss?.id,
+        memberIds: [],
+        candidateSlots: []
+      });
+      entryMeta.push({ entry, allAsn, autoTimeInfo: null, isAuto: false, candidateSlots: [] });
     }
   });
 
-  if (zakumAutoItems.length > 0) {
-    const zakAssigned = assignDistinctZakumAutoTimes(zakumAutoItems, fixedZakumDays);
-    zakumAutoItems.forEach(({ itemRef: entry, autoTimeInfo }) => {
-      const assigned = zakAssigned.get(entry);
-      if (assigned && assigned.chosen) {
-        const allAsn = (entry.parties || []).flatMap(p => p.assignment || []);
-        const conflictDays = getMemberConflictDays(allAsn);
-        usedAutoKeys.add(assigned.chosen.key);
-        if (assigned.chosen.dayId) usedAutoDays.add(assigned.chosen.dayId);
-        entry.resolvedSlotKey = assigned.chosen.key;
-        entry.slotLabel = assigned.chosen.label;
-        entry.sameDayZakumConflict = Boolean(assigned.isSameDayConflict);
-        entry.sameDayMemberConflict = Boolean(assigned.chosen.dayId && conflictDays.has(assigned.chosen.dayId));
-        entry.shortDurationWarning = Boolean(assigned.isShortDuration);
-        autoTimeInfo.primary = assigned.chosen;
-        autoTimeInfo.primarySlotKey = assigned.chosen.key;
-        autoTimeInfo.primaryLabel = assigned.chosen.label;
-        autoTimeInfo.shortDurationWarning = Boolean(assigned.isShortDuration);
-        recordMemberDays(allAsn, assigned.chosen.dayId);
+  const dayEval = evaluateMultiRunDayConflicts(runEntries);
+  const chosenSlots = dayEval.chosenSlots || [];
+
+  entryMeta.forEach((meta, idx) => {
+    const { entry, autoTimeInfo, isAuto } = meta;
+    const chosen = chosenSlots[idx] || null;
+    if (isAuto) {
+      if (chosen) {
+        entry.resolvedSlotKey = chosen.key;
+        entry.slotLabel = chosen.label;
+        entry.shortDurationWarning = Boolean(chosen.isShort);
+        autoTimeInfo.primary = chosen;
+        autoTimeInfo.primarySlotKey = chosen.key;
+        autoTimeInfo.primaryLabel = chosen.label;
+        autoTimeInfo.shortDurationWarning = Boolean(chosen.isShort);
       } else {
         entry.noCommonTime = true;
         entry.isComplete = false;
         entry.resolvedSlotKey = 'custom';
-        entry.slotLabel = autoTimeInfo.primaryLabel;
+        entry.slotLabel = autoTimeInfo ? autoTimeInfo.primaryLabel : entry.slotLabel;
+      }
+    } else {
+      entry.resolvedSlotKey = entry.slotKey;
+    }
+    entry.timeOverlapConflict = false;
+    entry.timeOverlapMembers = [];
+    entry.sameDayMemberConflict = false;
+    entry.sameDayZakumConflict = false;
+  });
+
+  // Compute exact pairwise time overlap, same-day member conflict, and same-day zakum conflict
+  const resolvedSlots = entryMeta.map((meta, idx) => {
+    const slot = chosenSlots[idx] || parseSlotKey(meta.entry.resolvedSlotKey || meta.entry.slotKey);
+    const allAsn = meta.allAsn;
+    const humanById = new Map();
+    allAsn.forEach(a => {
+      if (a && a.member && !a.member.isPug) {
+        const mid = a.member.baseMemberId || a.member.id;
+        if (!humanById.has(mid)) humanById.set(mid, a.member.name);
       }
     });
+    return { entry: meta.entry, slot, humanById };
+  });
+
+  for (let i = 0; i < resolvedSlots.length; i++) {
+    for (let j = i + 1; j < resolvedSlots.length; j++) {
+      const a = resolvedSlots[i];
+      const b = resolvedSlots[j];
+      if (!a.slot || !b.slot || !a.slot.dayId || a.slot.dayId !== b.slot.dayId) continue;
+
+      if (a.entry.boss?.id === 'zakum' && b.entry.boss?.id === 'zakum') {
+        a.entry.sameDayZakumConflict = true;
+        b.entry.sameDayZakumConflict = true;
+      }
+
+      const sharedNames = [];
+      a.humanById.forEach((name, mid) => {
+        if (b.humanById.has(mid)) sharedNames.push(name);
+      });
+      if (sharedNames.length > 0) {
+        a.entry.sameDayMemberConflict = true;
+        b.entry.sameDayMemberConflict = true;
+        if (doTimeSlotsOverlap(a.slot, b.slot)) {
+          a.entry.timeOverlapConflict = true;
+          b.entry.timeOverlapConflict = true;
+          sharedNames.forEach(name => {
+            if (!a.entry.timeOverlapMembers.includes(name)) a.entry.timeOverlapMembers.push(name);
+            if (!b.entry.timeOverlapMembers.includes(name)) b.entry.timeOverlapMembers.push(name);
+          });
+        }
+      }
+    }
   }
-
-  const nonZakAutoEntries = [];
-  scheduled.forEach(entry => {
-    if (entry.slotKey === 'custom' && entry.parties && entry.parties.length > 0 && entry.boss?.id !== 'zakum') {
-      const allAsn = entry.parties.flatMap(p => p.assignment || []);
-      const durOpts = { minDurationMin: entry.boss?.minDurationMin || 60, idealDurationMin: entry.boss?.idealDurationMin || 60 };
-      const preview = findCommonTimeSlotsForAssignment(allAsn, null, null, durOpts);
-      const dayPool = preview.qualifiedMatches.length > 0 ? preview.qualifiedMatches : preview.fullMatches;
-      const flexDayCount = new Set(dayPool.map(m => m.dayId)).size;
-      nonZakAutoEntries.push({ entry, allAsn, durOpts, flexDayCount });
-    }
-  });
-
-  nonZakAutoEntries.sort((a, b) => (a.flexDayCount - b.flexDayCount) || (a.entry.order - b.entry.order));
-
-  nonZakAutoEntries.forEach(({ entry, allAsn, durOpts }) => {
-    const conflictDays = getMemberConflictDays(allAsn);
-    const mergedAvoid = new Set([...usedAutoDays, ...conflictDays]);
-    let autoTimeInfo = findCommonTimeSlotsForAssignment(allAsn, usedAutoKeys, mergedAvoid, durOpts);
-    if (autoTimeInfo.primary && conflictDays.has(autoTimeInfo.primary.dayId)) {
-      autoTimeInfo = findCommonTimeSlotsForAssignment(allAsn, usedAutoKeys, conflictDays, durOpts);
-    }
-    entry.autoTimeInfo = autoTimeInfo;
-    entry.isAutoScheduledTime = true;
-    if (autoTimeInfo.primary) {
-      usedAutoKeys.add(autoTimeInfo.primary.key);
-      if (autoTimeInfo.primary.dayId) usedAutoDays.add(autoTimeInfo.primary.dayId);
-      entry.resolvedSlotKey = autoTimeInfo.primary.key;
-      entry.slotLabel = autoTimeInfo.primary.label;
-      entry.sameDayMemberConflict = conflictDays.has(autoTimeInfo.primary.dayId);
-      entry.shortDurationWarning = Boolean(autoTimeInfo.shortDurationWarning);
-      recordMemberDays(allAsn, autoTimeInfo.primary.dayId);
-    } else {
-      entry.noCommonTime = true;
-      entry.isComplete = false;
-      entry.resolvedSlotKey = 'custom';
-      entry.slotLabel = autoTimeInfo.primaryLabel;
-    }
-  });
 
   return scheduled;
 }
@@ -4131,97 +4207,127 @@ function finalizeMultiBossPlan(rawScheduled) {
 function evaluateMultiRunDayConflicts(runEntries) {
   const entries = (runEntries || []).filter(Boolean);
   if (entries.length === 0) {
-    return { sameDayConflictCount: 0, memberScheduledDays: new Map() };
+    return { timeOverlapCount: 0, sameDayConflictCount: 0, memberScheduledDays: new Map(), chosenSlots: [] };
   }
 
   const ordered = entries
-    .map((e, idx) => ({ ...e, origIdx: idx }))
+    .map((e, idx) => {
+      const slots = (e.candidateSlots && e.candidateSlots.length > 0)
+        ? e.candidateSlots
+        : (e.candidateDayIds || []).map(dayId => ({ dayId, isShort: false, isPref: true }));
+      return { ...e, slots, origIdx: idx };
+    })
     .sort((a, b) => {
       const af = a.isFixed ? 0 : 1;
       const bf = b.isFixed ? 0 : 1;
       if (af !== bf) return af - bf;
-      return (a.candidateDayIds?.length || 0) - (b.candidateDayIds?.length || 0);
+      return (a.slots.length - b.slots.length) || (a.origIdx - b.origIdx);
     });
 
-  const memberDayCounts = new Map();
+  const memberSlotsMap = new Map();
   const zakumDayCounts = new Map();
-  const chosenDays = new Array(ordered.length).fill(null);
+  const chosenSlotsOrdered = new Array(ordered.length).fill(null);
   let best = {
-    conflicts: Infinity,
+    overlaps: Infinity,
     zakumConflicts: Infinity,
+    conflicts: Infinity,
+    shortDurCount: Infinity,
+    nonPrefCount: Infinity,
     prefPenalty: Infinity,
-    chosenDays: null
+    chosenSlots: null
   };
   let nodes = 0;
-  const maxNodes = 128;
+  const maxNodes = 512;
 
-  const isBetter = (c, z, p) => {
-    if (c !== best.conflicts) return c < best.conflicts;
+  const isBetter = (o, z, c, s, np, p) => {
+    if (o !== best.overlaps) return o < best.overlaps;
     if (z !== best.zakumConflicts) return z < best.zakumConflicts;
+    if (c !== best.conflicts) return c < best.conflicts;
+    if (s !== best.shortDurCount) return s < best.shortDurCount;
+    if (np !== best.nonPrefCount) return np < best.nonPrefCount;
     return p < best.prefPenalty;
   };
 
-  const dfs = (depth, conflicts, zakumConflicts, prefPenalty) => {
-    if (best.chosenDays && nodes >= maxNodes) return;
-    if (!isBetter(conflicts, zakumConflicts, prefPenalty)) return;
+  const dfs = (depth, overlaps, zakumConflicts, conflicts, shortDurCount, nonPrefCount, prefPenalty) => {
+    if (best.chosenSlots && nodes >= maxNodes) return;
+    if (!isBetter(overlaps, zakumConflicts, conflicts, shortDurCount, nonPrefCount, prefPenalty)) return;
 
     if (depth === ordered.length) {
       best = {
-        conflicts,
+        overlaps,
         zakumConflicts,
+        conflicts,
+        shortDurCount,
+        nonPrefCount,
         prefPenalty,
-        chosenDays: [...chosenDays]
+        chosenSlots: [...chosenSlotsOrdered]
       };
       return;
     }
 
     nodes++;
     const entry = ordered[depth];
-    const dayOpts = entry.candidateDayIds || [];
-    if (dayOpts.length === 0) {
-      chosenDays[depth] = null;
-      dfs(depth + 1, conflicts, zakumConflicts, prefPenalty);
+    const slotOpts = entry.slots;
+    if (slotOpts.length === 0) {
+      chosenSlotsOrdered[depth] = null;
+      dfs(depth + 1, overlaps, zakumConflicts, conflicts, shortDurCount, nonPrefCount, prefPenalty);
       return;
     }
 
-    for (let i = 0; i < dayOpts.length; i++) {
-      const dayId = dayOpts[i];
+    for (let i = 0; i < slotOpts.length; i++) {
+      const slot = slotOpts[i];
+      const dayId = slot.dayId;
+      let hasOverlap = 0;
       let hasMemberConflict = 0;
+
       for (const mid of entry.memberIds) {
-        const dMap = memberDayCounts.get(mid);
-        if (dMap && (dMap.get(dayId) || 0) > 0) {
-          hasMemberConflict = 1;
-          break;
+        const list = memberSlotsMap.get(mid);
+        if (!list || list.length === 0) continue;
+        for (const prevSlot of list) {
+          if (prevSlot.dayId === dayId) {
+            hasMemberConflict = 1;
+            if (doTimeSlotsOverlap(prevSlot, slot)) {
+              hasOverlap = 1;
+              break;
+            }
+          }
         }
+        if (hasOverlap) break;
       }
-      const hasZakConflict = (entry.bossId === 'zakum' && (zakumDayCounts.get(dayId) || 0) > 0) ? 1 : 0;
 
-      const nextC = conflicts + hasMemberConflict;
+      const hasZakConflict = (entry.bossId === 'zakum' && (zakumDayCounts.get(dayId) || 0) > 0) ? 1 : 0;
+      const addShort = slot.isShort ? 1 : 0;
+      const addNonPref = slot.isPref === false ? 1 : 0;
+
+      const nextO = overlaps + hasOverlap;
       const nextZ = zakumConflicts + hasZakConflict;
+      const nextC = conflicts + hasMemberConflict;
+      const nextS = shortDurCount + addShort;
+      const nextNP = nonPrefCount + addNonPref;
       const nextP = prefPenalty + i;
-      if (!isBetter(nextC, nextZ, nextP)) continue;
+
+      if (!isBetter(nextO, nextZ, nextC, nextS, nextNP, nextP)) continue;
 
       for (const mid of entry.memberIds) {
-        let dMap = memberDayCounts.get(mid);
-        if (!dMap) {
-          dMap = new Map();
-          memberDayCounts.set(mid, dMap);
+        let list = memberSlotsMap.get(mid);
+        if (!list) {
+          list = [];
+          memberSlotsMap.set(mid, list);
         }
-        dMap.set(dayId, (dMap.get(dayId) || 0) + 1);
+        list.push(slot);
       }
       if (entry.bossId === 'zakum') {
         zakumDayCounts.set(dayId, (zakumDayCounts.get(dayId) || 0) + 1);
       }
-      chosenDays[depth] = dayId;
+      chosenSlotsOrdered[depth] = slot;
 
-      dfs(depth + 1, nextC, nextZ, nextP);
+      dfs(depth + 1, nextO, nextZ, nextC, nextS, nextNP, nextP);
 
-      chosenDays[depth] = null;
+      chosenSlotsOrdered[depth] = null;
       for (const mid of entry.memberIds) {
-        const dMap = memberDayCounts.get(mid);
-        const cnt = (dMap.get(dayId) || 1) - 1;
-        if (cnt <= 0) dMap.delete(dayId);
-        else dMap.set(dayId, cnt);
+        const list = memberSlotsMap.get(mid);
+        list.pop();
+        if (list.length === 0) memberSlotsMap.delete(mid);
       }
       if (entry.bossId === 'zakum') {
         const zCnt = (zakumDayCounts.get(dayId) || 1) - 1;
@@ -4229,29 +4335,40 @@ function evaluateMultiRunDayConflicts(runEntries) {
         else zakumDayCounts.set(dayId, zCnt);
       }
 
-      if (best.conflicts === 0 && best.zakumConflicts === 0 && best.prefPenalty === 0) {
+      if (
+        best.overlaps === 0 &&
+        best.zakumConflicts === 0 &&
+        best.conflicts === 0 &&
+        best.shortDurCount === 0 &&
+        best.nonPrefCount === 0 &&
+        best.prefPenalty === 0
+      ) {
         break;
       }
     }
   };
 
-  dfs(0, 0, 0, 0);
+  dfs(0, 0, 0, 0, 0, 0, 0);
 
   const memberScheduledDays = new Map();
-  if (best.chosenDays) {
+  const chosenSlots = new Array(entries.length).fill(null);
+  if (best.chosenSlots) {
     for (let i = 0; i < ordered.length; i++) {
-      const dayId = best.chosenDays[i];
-      if (!dayId) continue;
+      const slot = best.chosenSlots[i];
+      chosenSlots[ordered[i].origIdx] = slot;
+      if (!slot || !slot.dayId) continue;
       for (const mid of ordered[i].memberIds) {
         if (!memberScheduledDays.has(mid)) memberScheduledDays.set(mid, new Set());
-        memberScheduledDays.get(mid).add(dayId);
+        memberScheduledDays.get(mid).add(slot.dayId);
       }
     }
   }
 
   return {
+    timeOverlapCount: best.overlaps === Infinity ? 0 : best.overlaps,
     sameDayConflictCount: best.conflicts === Infinity ? 0 : best.conflicts,
-    memberScheduledDays
+    memberScheduledDays,
+    chosenSlots
   };
 }
 
@@ -4279,6 +4396,7 @@ function computeMultiBossPlans(maxPlans = 16) {
     attendedByBoss: {},
     memberScheduledDays: new Map(),
     runDayOptions: [],
+    timeOverlapCount: 0,
     sameDayConflictCount: 0,
     priorityCoveredCount: 0,
     zakumAutoEntries: [],
@@ -4301,7 +4419,7 @@ function computeMultiBossPlans(maxPlans = 16) {
 
     for (const st of beam) {
       const availMembers = getSlotAvailableMembersForBoss(job.slotKey, boss, st.usedCharPairs, job.customMemberIds, job);
-      const futureDemand = buildMultiBossScarcityMap(queue.slice(idx + 1), st.usedCharPairs);
+      const futureDemand = buildMultiBossScarcityMap(queue.slice(idx + 1), st.usedCharPairs, boss.id);
       const pendingPriorityIds = new Set(availMembers.filter(m => m.priorityAttend).map(m => m.id));
       const futureEligibleIds = new Set();
       for (const fj of queue.slice(idx + 1)) {
@@ -4364,7 +4482,7 @@ function computeMultiBossPlans(maxPlans = 16) {
             candAllAsn.push(item);
             if (!item.member.isPug) {
               const mid = item.member.baseMemberId || item.member.id;
-              incrementUsedChar(nextUsed, mid, item.classId);
+              incrementUsedChar(nextUsed, mid, item.classId, boss);
               nextAttendedAll.add(mid);
               nextAttendedByBoss[job.bossId].add(mid);
             }
@@ -4401,23 +4519,16 @@ function computeMultiBossPlans(maxPlans = 16) {
             .map(item => item.member.baseMemberId || item.member.id)
         )];
         let isFixedRun = false;
-        let candidateDayIds = [];
+        let candidateSlots = [];
 
         if (job.slotKey !== 'custom') {
           isFixedRun = true;
-          const fixedDayId = parseSlotKey(job.slotKey)?.dayId || null;
-          if (fixedDayId) candidateDayIds = [fixedDayId];
+          const built = buildRankedCandidateSlotsForBoss(candAllAsn, boss, job.slotKey, 1);
+          candidateSlots = built.candidateSlots;
         } else if (anyScheduleSet && cand.parties.length > 0) {
-          const durOpts = { minDurationMin: boss.minDurationMin || 60, idealDurationMin: boss.idealDurationMin || 60 };
-          const candAutoInfo = findCommonTimeSlotsForAssignment(candAllAsn, null, null, durOpts);
-          const matchPool = candAutoInfo.qualifiedMatches.length > 0 ? candAutoInfo.qualifiedMatches : candAutoInfo.fullMatches;
-          const seenDays = new Set();
-          matchPool.forEach(m => {
-            if (m && m.dayId && !seenDays.has(m.dayId)) {
-              seenDays.add(m.dayId);
-              candidateDayIds.push(m.dayId);
-            }
-          });
+          const built = buildRankedCandidateSlotsForBoss(candAllAsn, boss, 'custom', 3);
+          candidateSlots = built.candidateSlots;
+          const candAutoInfo = built.autoTimeInfo;
           if (boss.id === 'zakum') {
             nextZakumAutoEntries.push({ itemRef: idx, autoTimeInfo: candAutoInfo });
           } else {
@@ -4431,12 +4542,14 @@ function computeMultiBossPlans(maxPlans = 16) {
             isFixed: isFixedRun,
             bossId: boss.id,
             memberIds: humanMemberIds,
-            candidateDayIds
+            candidateSlots
           }
         ];
         const dayEval = evaluateMultiRunDayConflicts(nextRunDayOptions);
+        const nextTimeOverlapCount = dayEval.timeOverlapCount;
         const nextSameDayConflictCount = dayEval.sameDayConflictCount;
         const resolvedMemberScheduledDays = dayEval.memberScheduledDays;
+        const timeOverlapPenalty = nextTimeOverlapCount * -5000;
         const sameDayPenalty = nextSameDayConflictCount * -900;
 
         if (anyScheduleSet && nextZakumAutoEntries.length > 0) {
@@ -4490,7 +4603,7 @@ function computeMultiBossPlans(maxPlans = 16) {
           : st.mw20NeedParties;
         const mwBonus = getMultiPartyMw20Bonus(nextMw20NeedParties);
         const coverageBonus = idx === queue.length - 1 ? nextAttendedAll.size * 420 : 0;
-        const totalRank = nextPriorityScore + priorityAttendBonus + coverageBonus + sameDayPenalty + zakumScheduleBonus + nextNonZakTimeBonus + nextTierQualityScore + mwBonus + nextRawScoreSum;
+        const totalRank = nextPriorityScore + priorityAttendBonus + coverageBonus + timeOverlapPenalty + sameDayPenalty + zakumScheduleBonus + nextNonZakTimeBonus + nextTierQualityScore + mwBonus + nextRawScoreSum;
 
         const entryObj = {
           uid: job.uid,
@@ -4505,7 +4618,7 @@ function computeMultiBossPlans(maxPlans = 16) {
         const nextScheduledList = [...st.scheduled, entryObj];
         const stateSig = idx === queue.length - 1
           ? buildMultiBossPlanSig(nextScheduledList)
-          : (serializeUsedCharMap(nextUsed) + '::' + missingInfo.filledCount + '::' + nextAttendedAll.size + '::' + nextSameDayConflictCount + '::' + nextPriorityCoveredCount + '::' + zakumDaySig);
+          : (serializeUsedCharMap(nextUsed) + '::' + missingInfo.filledCount + '::' + nextAttendedAll.size + '::' + nextTimeOverlapCount + '::' + nextSameDayConflictCount + '::' + nextPriorityCoveredCount + '::' + zakumDaySig);
         const prev = nextBeamMap.get(stateSig);
         if (!prev || totalRank > prev.totalRank) {
           nextBeamMap.set(stateSig, {
@@ -4517,6 +4630,7 @@ function computeMultiBossPlans(maxPlans = 16) {
             attendedByBoss: nextAttendedByBoss,
             memberScheduledDays: resolvedMemberScheduledDays,
             runDayOptions: nextRunDayOptions,
+            timeOverlapCount: nextTimeOverlapCount,
             sameDayConflictCount: nextSameDayConflictCount,
             priorityCoveredCount: nextPriorityCoveredCount,
             zakumAutoEntries: nextZakumAutoEntries,
@@ -4591,6 +4705,7 @@ function computeMultiBossPlans(maxPlans = 16) {
       fullCount,
       pugCount,
       dualBoxCount,
+      timeOverlapCount: st.timeOverlapCount || 0,
       sameDayConflictCount: st.sameDayConflictCount || 0,
       priorityCoveredCount: st.priorityCoveredCount || 0,
       uniqueHumanCount: st.attendedAll ? st.attendedAll.size : 0,
@@ -4600,6 +4715,8 @@ function computeMultiBossPlans(maxPlans = 16) {
 
   let eligibleStates = rawCandidates;
   if (eligibleStates.length > 0) {
+    const minOverlaps = Math.min(...eligibleStates.map(c => c.timeOverlapCount));
+    eligibleStates = eligibleStates.filter(c => c.timeOverlapCount <= minOverlaps);
     const minConflicts = Math.min(...eligibleStates.map(c => c.sameDayConflictCount));
     eligibleStates = eligibleStates.filter(c => c.sameDayConflictCount <= minConflicts);
   }
@@ -4646,10 +4763,12 @@ function computeMultiBossPlans(maxPlans = 16) {
     const usedHumanIds = new Set();
     let totalAssignedChars = 0;
     let mw20Covered = 0;
+    let timeOverlapRuns = 0;
     const seenDayIds = new Set();
 
     scheduled.forEach(r => {
       totalAssignedChars += r.filledCount || 0;
+      if (r.timeOverlapConflict) timeOverlapRuns++;
       let runHasMw20 = false;
       (r.parties || []).forEach(p => {
         (p.assignment || []).forEach(a => {
@@ -4687,7 +4806,8 @@ function computeMultiBossPlans(maxPlans = 16) {
       mw20Covered,
       totalAssignedChars,
       usedHumanCount: usedHumanIds.size,
-      distinctDays: distinctDayLabels
+      distinctDays: distinctDayLabels,
+      timeOverlapCount: timeOverlapRuns
     };
   });
 
@@ -4705,7 +4825,7 @@ function addBossToMultiQueue(bossId) {
   if (!boss) return;
   const uid = `mb_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
   const existing = (state.multiBossQueue || []).find(j => j.bossId === bossId);
-  const slotKey = existing ? existing.slotKey : getDefaultSlotKeyForBoss(bossId);
+  const slotKey = existing ? existing.slotKey : 'custom';
   const rules = existing && existing.rules ? { ...existing.rules } : createDefaultRulesForBoss(boss);
   const customMemberIds = existing && Array.isArray(existing.customMemberIds) ? [...existing.customMemberIds] : null;
   state.multiBossQueue.push({ uid, bossId, slotKey, rules, customMemberIds });
@@ -5303,6 +5423,10 @@ function renderMultiBossResults() {
                 : ''))
         : '';
 
+      const overlapBadgeHtml = res.timeOverlapConflict
+        ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-rose-500/20 text-rose-200 border border-rose-500/50">⚠️ 時段撞團：${(res.timeOverlapMembers || []).map(n => escapeHtml(n)).join('、')}</span>`
+        : '';
+
       return `
         <div class="bg-[var(--background)]/75 border ${res.isComplete ? 'border-emerald-500/35' : 'border-rose-500/45'} rounded-xl p-3.5 space-y-2.5">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
@@ -5311,6 +5435,7 @@ function renderMultiBossResults() {
                 <span class="px-2 py-0.5 rounded text-xs font-bold bg-amber-500 text-black">優先 #${res.order}</span>
                 <span class="text-sm font-bold text-[var(--foreground)]">${shortName} 第 ${bossRunIdx} 團</span>
                 ${slotPillHtml}
+                ${overlapBadgeHtml}
                 <span class="px-2 py-0.5 rounded text-xs font-semibold ${res.isComplete ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-200 border border-rose-500/50'}">${res.statusText}</span>
                 ${res.mw20Missing ? `<span class="px-2 py-0.5 rounded text-xs bg-amber-500/15 text-amber-300 border border-amber-500/30">⚠️ 缺 🍁楓祝20</span>` : ''}
               </div>
@@ -5706,7 +5831,7 @@ function renderActiveMemberPills() {
   const activeMultiJob = state.plannerMode === 'multi' ? getActiveMultiBossJob() : null;
   const targetBossId = activeMultiJob ? activeMultiJob.bossId : state.selectedBossId;
   const boss = BOSSES.find(b => b.id === targetBossId);
-  const usage = getLockedUsage();
+  const usage = getLockedUsage(targetBossId);
   const memberIdList = activeMultiJob
     ? (activeMultiJob.slotKey === 'custom'
         ? (Array.isArray(activeMultiJob.customMemberIds) ? activeMultiJob.customMemberIds : state.activeMemberIds)
@@ -5822,7 +5947,7 @@ function renderPriorityPanel() {
   const targetBossId = activeMultiJob ? activeMultiJob.bossId : state.selectedBossId;
   const boss = BOSSES.find(b => b.id === targetBossId);
   const minLevel = boss ? (boss.minLevel || 1) : 1;
-  const usage = getLockedUsage();
+  const usage = getLockedUsage(targetBossId);
   const memberIdList = activeMultiJob
     ? (activeMultiJob.slotKey === 'custom'
         ? (Array.isArray(activeMultiJob.customMemberIds) ? activeMultiJob.customMemberIds : state.activeMemberIds)
