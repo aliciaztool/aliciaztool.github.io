@@ -158,7 +158,7 @@ test('Sunday Papulatus can use two registered characters from one player', () =>
     const withoutDualBox = computeMultiBossPlans()[0].scheduled[0];
     state.multiBossQueue[0].rules.allowDualBox = true;
     state.multiBossQueue[0].rules.allowPug = true;
-    const withPugs = computeMultiBossPlans()[0].scheduled[0];
+    const withPugs = computeMultiBossPlans(16, undefined, { prioritizeCharacterCoverage: false })[0].scheduled[0];
     state.multiBossQueue[0].rules.allowDualBox = false;
     state.multiBossQueue[0].rules.pugCount = '1';
     const withOnePug = computeMultiBossPlans()[0].scheduled[0];
@@ -285,11 +285,7 @@ test('the four published time slots can place a real teammate with PlayerA on Su
       rules: { ...state.multiBossQueue[index].rules, allowPug: true }
     }));
     const coverageQueue = [1, 3, 0, 2].map(index => state.multiBossQueue[index]);
-    state.multiBossPrioritizeCharacterCoverage = true;
     const coveragePlan = computeMultiBossPlans(16, coverageQueue)[0];
-    savePlannerSettings();
-    const coverageSaved = loadPlannerSettings().multiBossPrioritizeCharacterCoverage;
-    state.multiBossPrioritizeCharacterCoverage = false;
     const coverageCharacters = new Set(coveragePlan.scheduled.flatMap(entry =>
       entry.parties.flatMap(p => p.assignment).filter(a => !a.member.isPug)
         .map(a => (a.member.baseMemberId || a.member.id) + ':' + a.classId)
@@ -316,7 +312,18 @@ test('the four published time slots can place a real teammate with PlayerA on Su
     const corsairBoss = coveragePlan.scheduled.find(entry => entry.parties.some(p =>
       p.assignment.some(a => a.member.name === 'PlayerI' && a.classId === 'cors')
     ))?.boss.id;
-    const automaticRuns = computeMultiBossPlans()[0].scheduled
+    const doubleTreeQueue = ['krexel', 'krexel', 'zakum', 'pap'].map((bossId, index) => ({
+      uid: 'double-tree-' + index, bossId, slotKey: 'custom', customMemberIds: state.members.map(m => m.id)
+    }));
+    const doubleTreePlans = [false, true].map(prioritizeCharacterCoverage => {
+      const plan = computeMultiBossPlans(16, doubleTreeQueue, { prioritizeCharacterCoverage })[0];
+      const treePairs = plan.scheduled.filter(entry => entry.boss.id === 'krexel').map(entry => {
+        const guild = entry.parties.flatMap(p => p.assignment).filter(a => !a.member.isPug);
+        return { players: guild.length, bishop: guild.some(a => a.classId === 'bs'), mage: guild.some(a => a.classId === 'il') };
+      });
+      return { treePairs, guildCharacters: plan.usedGuildCharacterCount, overlaps: plan.timeOverlapCount };
+    });
+    const automaticRuns = computeMultiBossPlans(16, undefined, { prioritizeCharacterCoverage: false })[0].scheduled
       .map(entry => ({
         boss: entry.boss.id,
         filled: entry.filledCount,
@@ -326,8 +333,8 @@ test('the four published time slots can place a real teammate with PlayerA on Su
         guests: entry.parties.flatMap(p => p.assignment).filter(a => a.member.isPug).length
       }));
     JSON.stringify({ automaticRuns, coverageCharacters, coverageZakumGuildCount, coveragePapGuildCounts,
-      coverageAvailabilityValid, coverageSaved, coveragePapBishops, coverageGuests: coveragePlan.pugCount,
-      turnaround, corsairBoss,
+      coverageAvailabilityValid, coveragePapBishops, coverageGuests: coveragePlan.pugCount,
+      turnaround, corsairBoss, doubleTreePlans,
       coverageOverlap: coveragePlan.timeOverlapCount, sundayWithPugs: new Set(sundayWithPugs
       .filter(a => !a.member.isPug).map(a => a.member.baseMemberId || a.member.id)).size,
       runs: plan.scheduled.map(entry => ({
@@ -340,8 +347,8 @@ test('the four published time slots can place a real teammate with PlayerA on Su
   `);
   const { runs: [monday, friday, saturday, sunday], sundayWithPugs, automaticRuns,
     coverageCharacters, coverageZakumGuildCount, coverageOverlap, coveragePapGuildCounts,
-    coverageAvailabilityValid, coverageSaved, coveragePapBishops, coverageGuests,
-    turnaround, corsairBoss } = JSON.parse(output);
+    coverageAvailabilityValid, coveragePapBishops, coverageGuests,
+    turnaround, corsairBoss, doubleTreePlans } = JSON.parse(output);
   assert.ok(monday.filled >= 2, output);
   assert.ok(friday.filled >= 4, output);
   assert.ok(saturday.filled >= 6, output);
@@ -358,8 +365,14 @@ test('the four published time slots can place a real teammate with PlayerA on Su
   assert.equal(coverageGuests, 4, output);
   assert.ok(turnaround >= 15, output);
   assert.equal(corsairBoss, 'pap', output);
+  for (const plan of doubleTreePlans) {
+    assert.equal(plan.treePairs.length, 2, output);
+    assert.ok(plan.treePairs.every(pair => pair.bishop && pair.mage), output);
+    assert.equal(plan.overlaps, 0, output);
+  }
+  assert.equal(doubleTreePlans[1].guildCharacters, 19, output);
+  assert.deepEqual(doubleTreePlans[1].treePairs.map(pair => pair.players).sort(), [5, 6], output);
   assert.equal(coverageAvailabilityValid, true, output);
-  assert.equal(coverageSaved, true);
   const automaticPapRuns = automaticRuns.filter(run => run.boss === 'pap');
   assert.equal(automaticPapRuns.length, 2);
   assert.ok(automaticPapRuns.every(run => run.members.length >= 4 && run.filled === 6 && run.guests > 0), output);
@@ -378,11 +391,11 @@ test('Zakum prefers five slots when one outside recruit is allowed', () => {
     state.members = members;
     const rules = { ...createDefaultRulesForBoss(boss), allowPug: true, pugCount: '1' };
     state.multiBossQueue = [{ bossId: boss.id, slotKey: 'fri_r1320_1440', rules }];
-    const withPugs = computeMultiBossPlans()[0].scheduled[0];
+    const withPugs = computeMultiBossPlans(16, undefined, { prioritizeCharacterCoverage: false })[0].scheduled[0];
     rules.pugCount = 'auto';
-    const withAutoPugs = computeMultiBossPlans()[0].scheduled[0];
+    const withAutoPugs = computeMultiBossPlans(16, undefined, { prioritizeCharacterCoverage: false })[0].scheduled[0];
     rules.allowPug = false;
-    const withoutPugs = computeMultiBossPlans()[0].scheduled[0];
+    const withoutPugs = computeMultiBossPlans(16, undefined, { prioritizeCharacterCoverage: false })[0].scheduled[0];
     const autoGuildCount = withAutoPugs.parties.flatMap(p => p.assignment)
       .filter(a => !a.member.isPug).length;
     [withPugs.filledCount, withoutPugs.filledCount, withAutoPugs.filledCount, autoGuildCount];

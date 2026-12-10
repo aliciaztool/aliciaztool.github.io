@@ -435,7 +435,6 @@ function loadPlannerSettings() {
     multiBossQueue: fallbackQueue,
     selectedMultiJobUid: fallbackQueue[0]?.uid || null,
     multiBossPugFilter: 'all',
-    multiBossPrioritizeCharacterCoverage: false,
     showAllMultiBossPlans: false,
     multiBossSortByDate: true
   };
@@ -479,7 +478,6 @@ function loadPlannerSettings() {
       multiBossQueue,
       selectedMultiJobUid,
       multiBossPugFilter,
-      multiBossPrioritizeCharacterCoverage: data.multiBossPrioritizeCharacterCoverage === true,
       showAllMultiBossPlans,
       multiBossSortByDate
     };
@@ -506,7 +504,6 @@ function savePlannerSettings() {
       })),
       selectedMultiJobUid: state.selectedMultiJobUid,
       multiBossPugFilter: state.multiBossPugFilter || 'all',
-      multiBossPrioritizeCharacterCoverage: state.multiBossPrioritizeCharacterCoverage === true,
       showAllMultiBossPlans: Boolean(state.showAllMultiBossPlans),
       multiBossSortByDate: state.multiBossSortByDate !== false
     };
@@ -547,7 +544,6 @@ let state = {
   selectedMultiPlanIdx: 0,
   showAllMultiBossPlans: initialPlannerSettings.showAllMultiBossPlans,
   multiBossPugFilter: initialPlannerSettings.multiBossPugFilter,
-  multiBossPrioritizeCharacterCoverage: initialPlannerSettings.multiBossPrioritizeCharacterCoverage,
   multiBossSortByDate: initialPlannerSettings.multiBossSortByDate
 };
 
@@ -3679,6 +3675,11 @@ function computeFutureScarcityPenalty(assignment, futureDemand) {
 
 const GUILD_PLAYER_TARGETS = { pap: 5, zakum: 5 };
 
+function hasGuildKrexelMagePair(assignment) {
+  return assignment.some(a => !a.member.isPug && a.classId === 'bs') &&
+    assignment.some(a => !a.member.isPug && a.classId === 'il');
+}
+
 function getGuildPlayerShortfall(bossId, playerCount) {
   const missingPlayers = Math.max(0, (GUILD_PLAYER_TARGETS[bossId] || 0) - playerCount);
   return missingPlayers ** 2;
@@ -3710,6 +3711,7 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
   const anyScheduleSet = Boolean(priorityCtx && priorityCtx.anyScheduleSet);
   const includeAlternateDual = Boolean(priorityCtx && priorityCtx.includeAlternateDual);
   const prioritizeCharacterCoverage = priorityCtx?.prioritizeCharacterCoverage === true;
+  const preferGuildMagePair = boss.id === 'krexel' && priorityCtx?.preferGuildKrexelMagePairs === true;
 
   const memberPriorityWeight = (m) => {
     const id = m.baseMemberId || m.id;
@@ -3925,7 +3927,8 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
         const rosterWeight = prioritizeCharacterCoverage ? nonPugList.length * 200 : -guildPlayerShortfall * 250;
         const guildBishops = nonPugList.filter(a => a.classId === 'bs').length;
         const bishopPenalty = evalBoss.id === 'pap' ? (6 - guildPlayerCount) * Math.max(0, guildBishops - 1) * 30 : 0;
-        const rank = s.score + s.assignment.length * 25 + qualityBoost + priBoost + unplayedBoost + timeRankBoost - dualBoxCount * 80 - computeFutureScarcityPenalty(s.assignment, futureDemand) + rosterWeight - bishopPenalty;
+        const magePairBonus = preferGuildMagePair && hasGuildKrexelMagePair(s.assignment) ? 450 : 0;
+        const rank = s.score + s.assignment.length * 25 + qualityBoost + priBoost + unplayedBoost + timeRankBoost - dualBoxCount * 80 - computeFutureScarcityPenalty(s.assignment, futureDemand) + rosterWeight - bishopPenalty + magePairBonus;
         const key = getCandidateDiversifyKey(s);
         const prev = bucket.get(key);
         if (!prev || rank > prev.rank) {
@@ -4644,10 +4647,11 @@ function balancePapulatusLineups(scheduled, queue) {
 }
 
 function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(), {
-  prioritizeCharacterCoverage = state.multiBossPrioritizeCharacterCoverage
+  prioritizeCharacterCoverage = true
 } = {}) {
   if (queue.length === 0) return [];
   const prioritizeGuildPlayers = queue.some(job => GUILD_PLAYER_TARGETS[job.bossId]);
+  const preferGuildKrexelMagePairs = queue.filter(job => job.bossId === 'krexel').length >= 2;
 
   const anyScheduleSet = state.members.some(m => DAYS.some(d => getMemberDayRanges(m, d.id).length > 0));
   const fixedZakumDaysPre = new Set();
@@ -4674,6 +4678,7 @@ function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(
     priorityCoveredCount: 0,
     guildPlayerShortfall: 0,
     guildSeatShortfall: 0,
+    guildKrexelMagePairs: 0,
     zakumAutoEntries: [],
     nonZakTimeBonus: 0,
     tierQualityScore: 0,
@@ -4749,7 +4754,8 @@ function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(
             avoidZakumDays: stUsedZakumDays,
             anyScheduleSet,
             includeAlternateDual: prioritizeCharacterCoverage || (idx > 0 && job.slotKey === 'custom' && anyScheduleSet),
-            prioritizeCharacterCoverage
+            prioritizeCharacterCoverage,
+            preferGuildKrexelMagePairs
           }
         );
         stepBaseCache.set(baseCacheKey, pool);
@@ -4964,10 +4970,12 @@ function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(
         const futureGuildShortfall = futureShortfallCache.get(usedCharSig) || 0;
         const guildSeatShortfall = st.guildSeatShortfall
           + Math.max(0, missingInfo.targetSize - nonPugItems.length) ** 2;
+        const guildKrexelMagePairs = st.guildKrexelMagePairs
+          + Number(preferGuildKrexelMagePairs && boss.id === 'krexel' && hasGuildKrexelMagePair(candAllAsn));
         const rosterScore = prioritizeCharacterCoverage
           ? nextUsed.size * 1300 - guildSeatShortfall * 120 - futureGuildShortfall * 200
           : -(guildPlayerShortfall + futureGuildShortfall) * 650;
-        const totalRank = nextPriorityScore + priorityAttendBonus + coverageBonus + timeOverlapPenalty + sameDayPenalty + zakumScheduleBonus + nextNonZakTimeBonus + nextTierQualityScore + mwBonus + nextRawScoreSum + rosterScore;
+        const totalRank = nextPriorityScore + priorityAttendBonus + coverageBonus + timeOverlapPenalty + sameDayPenalty + zakumScheduleBonus + nextNonZakTimeBonus + nextTierQualityScore + mwBonus + nextRawScoreSum + rosterScore + guildKrexelMagePairs * 1200;
 
         const entryObj = {
           uid: job.uid,
@@ -5000,6 +5008,7 @@ function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(
             priorityCoveredCount: nextPriorityCoveredCount,
             guildPlayerShortfall,
             guildSeatShortfall,
+            guildKrexelMagePairs,
             zakumAutoEntries: nextZakumAutoEntries,
             nonZakTimeBonus: nextNonZakTimeBonus,
             tierQualityScore: nextTierQualityScore,
@@ -5096,6 +5105,12 @@ function computeMultiBossPlans(maxPlans = 16, queue = getUnfilledMultiBossQueue(
       eligibleStates = eligibleStates.filter(c => c.playableCount === maxPlayableCount);
       const maxCoverage = Math.max(...eligibleStates.map(c => c.st.usedCharPairs.size));
       eligibleStates = eligibleStates.filter(c => c.st.usedCharPairs.size === maxCoverage);
+    }
+    if (preferGuildKrexelMagePairs) {
+      const maxMagePairs = Math.max(...eligibleStates.map(c => c.st.guildKrexelMagePairs));
+      eligibleStates = eligibleStates.filter(c => c.st.guildKrexelMagePairs === maxMagePairs);
+    }
+    if (prioritizeCharacterCoverage) {
       const maxNonPapGuildCharacters = Math.max(...eligibleStates.map(c => c.nonPapGuildCharacters));
       eligibleStates = eligibleStates.filter(c => c.nonPapGuildCharacters === maxNonPapGuildCharacters);
       const minGuildSeatShortfall = Math.min(...eligibleStates.map(c => c.st.guildSeatShortfall));
@@ -5588,10 +5603,6 @@ function renderMultiBossPanel() {
         <button type="button" id="btnMultiBossClear" class="text-[11px] text-[var(--muted-foreground)] hover:text-rose-300 underline">清空</button>
       </div>
       <div class="grid grid-cols-2 gap-1.5">${bossStepperRows}</div>
-      <label class="inline-flex items-center gap-1.5 text-xs">
-        <input type="checkbox" id="multiBossCharacterCoverage" class="accent-amber-500" ${state.multiBossPrioritizeCharacterCoverage ? 'checked' : ''} />
-        優先排到更多角色
-      </label>
     </div>
     <div class="space-y-1.5 pt-1 border-t border-[var(--border)]">
       <div class="flex items-center justify-between gap-2">
@@ -5612,12 +5623,6 @@ function renderMultiBossPanel() {
     </p>
   `;
 
-  document.getElementById('multiBossCharacterCoverage').addEventListener('change', event => {
-    state.multiBossPrioritizeCharacterCoverage = event.target.checked;
-    state.selectedMultiPlanIdx = 0;
-    state.multiBossPugFilter = 'all';
-    renderAll();
-  });
   multiPanelEl.querySelectorAll('.mb-job-row').forEach(row => {
     row.addEventListener('click', (e) => {
       if (e.target && e.target.closest && e.target.closest('button, select')) return;
