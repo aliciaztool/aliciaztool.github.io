@@ -3946,8 +3946,12 @@ function pickCandidatesForMultiBoss(availMembers, boss, futureDemand, maxCandida
       }
 
       if (baseRules.allowPug && !hasCleanFullGuildCandidate()) {
+        const minAutoPug = Math.max(1, 6 - orderedAvail.length);
+        const maxAutoPug = Math.min(5, Math.max(minAutoPug, 4));
+        const autoPugList = [];
+        for (let p = minAutoPug; p <= maxAutoPug; p++) autoPugList.push(p);
         const pugCountsToTry = (!baseRules.pugCount || baseRules.pugCount === 'auto')
-          ? (orderedAvail.length < 6 ? [Math.max(1, 6 - orderedAvail.length)] : [1, 2, 3])
+          ? autoPugList
           : [Math.min(5, Math.max(1, Number(baseRules.pugCount) || 1))];
         for (const pCnt of pugCountsToTry) {
           const guildSize = Math.min(orderedAvail.length, 6 - pCnt);
