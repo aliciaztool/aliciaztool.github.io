@@ -295,11 +295,10 @@ function renderProfessionSelector() {
       const emblem = profV2?.emblemUrl || '';
       const jobColor = m.color || profV2?.themeColor || '#d98a1f';
       return `
-        <button type="button" data-select-prof="${escapeHtml(m.slug)}" data-active="${isActive ? 'true' : 'false'}" style="--job-color: ${escapeHtml(jobColor)}" class="prof-tile relative overflow-hidden w-full min-h-[54px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-[var(--border)] text-left transition">
+        <button type="button" data-select-prof="${escapeHtml(m.slug)}" data-active="${isActive}" aria-pressed="${isActive}" style="--job-color: ${escapeHtml(jobColor)}" class="prof-tile relative overflow-hidden w-full min-h-[54px] flex items-center px-3 py-2 rounded-xl border border-[var(--border)] text-left transition">
           <img src="${escapeHtml(emblem)}" alt="" width="112" height="54" loading="lazy" onerror="this.src='${FALLBACK_ICON_SVG}'" class="prof-tile-img absolute right-0 top-0 h-full w-16 sm:w-24 md:w-28 object-cover object-right pointer-events-none select-none" />
           <span aria-hidden="true" class="prof-tile-scrim absolute inset-0 pointer-events-none"></span>
           <span class="relative z-10 text-xs font-bold leading-tight text-white drop-shadow truncate max-w-[74%] sm:max-w-[64%]">${escapeHtml(m.shortName)}</span>
-          ${isActive ? '<span aria-hidden="true" class="relative z-10 inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold shrink-0 shadow">✓</span>' : ''}
         </button>
       `;
     }).join('');
